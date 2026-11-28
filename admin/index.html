@@ -91,6 +91,23 @@ main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
 .ex-row button small{margin-left:5px;font-size:12px;color:var(--mute)}
 .ex-row button:hover{border-color:var(--accent)}
 .ex-row button[aria-pressed=true]{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.ex-item{display:inline-flex;align-items:stretch}
+.ex-item button[data-ex]{border-radius:9px 0 0 9px}
+.ex-row .ex-look{border-left:0;border-radius:0 9px 9px 0;padding:7px 9px;font-size:13px;color:var(--accent)}
+/* preview of one example (2026-11-29, user: “예제들 관리자에서 미리보기 있었으면 좋겠어”) */
+#exPreview{max-width:min(880px,94vw);width:100%;max-height:90vh;padding:0;overflow:hidden}
+#exPreview[open]{display:flex;flex-direction:column}
+.pv-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pv-head b{font-size:16px;flex:1;min-width:200px}.pv-head small{color:var(--mute);font-weight:600}
+.pv-head button{padding:8px 12px;font-size:14px}
+.pv-body{overflow:auto;padding:18px 22px 24px}
+.pv-body .pv-phase{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;background:var(--soft,#eef0f1);font-size:13px;font-weight:700;color:var(--sub)}
+.pv-body h3{margin:0 0 10px;font-size:22px}
+.pv-body ul,.pv-body ol{margin:8px 0;padding-left:22px;line-height:1.7;font-size:16px}
+.pv-body img,.pv-body video{display:block;max-width:100%;max-height:52vh;margin:12px auto;border:1px solid var(--line);border-radius:10px}
+.pv-body pre{white-space:pre-wrap;word-break:keep-all;font:inherit;font-size:15px;line-height:1.7;background:#f3f1ec;border-left:5px solid var(--ink);border-radius:10px;padding:12px 14px;margin:10px 0}
+.pv-body .pv-checks{list-style:'☐  '}
+.pv-body .pv-note{font-size:13px;color:var(--mute)}
 .lessons .pick{grid-column:1/-1;font-size:17px;color:var(--mute);padding:8px 2px}
 .alarm{background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad);font-size:17px;line-height:1.6;font-weight:600}
 
@@ -195,6 +212,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
  </div>
 </main>
 <datalist id="groupList"></datalist>
+<dialog id="exPreview" aria-label="예제 미리보기"><div class="pv-head"><b id="pvTitle"></b><small id="pvCount"></small><button id="pvPrev">← 이전</button><button id="pvNext">다음 →</button><button id="pvToggle" class="primary"></button><button id="pvClose">닫기</button></div><div class="pv-body" id="pvBody"></div></dialog>
 <dialog id="ask"><p id="askText"></p><div class="row"><button id="askNo">취소</button><button id="askYes" class="primary">확인</button></div></dialog>
 <output id="toast" role="status"></output>
 <noscript>이 페이지는 JavaScript를 사용합니다.</noscript>
@@ -394,7 +412,8 @@ function drawRooms(){
  const open=$('#examples').open;
  $('#examples').innerHTML=EXAMPLES.length?'<summary>추가 예제 열기 <small>시간이 남을 때 · 열린 예제 '+room.extras.length+'개 · 차시가 열려 있어야 학생에게 보입니다</small></summary>'
   +[...new Set(EXAMPLES.map(x=>x.day))].map(d=>'<div class="ex-row"><b>'+d+'차시'+(days.includes(d)?'':'<small>닫힘</small>')+'</b><div>'
-   +EXAMPLES.filter(x=>x.day===d).map(x=>'<button data-ex="'+x.id+'" aria-pressed="'+room.extras.includes(x.id)+'">'+esc(x.name)+(x.slides>1?'<small>'+x.slides+'장</small>':'')+'</button>').join('')+'</div></div>').join(''):'';
+   +EXAMPLES.filter(x=>x.day===d).map(x=>'<span class="ex-item"><button data-ex="'+x.id+'" aria-pressed="'+room.extras.includes(x.id)+'">'+esc(x.name)+(x.slides>1?'<small>'+x.slides+'장</small>':'')+'</button><button class="ex-look" data-look="'+x.id+'" title="미리보기" aria-label="'+esc(x.name)+' 미리보기">보기</button></span>').join('')+'</div></div>').join(''):'';
+ if($('#exPreview').open)drawPreview();
  $('#examples').open=open;
 }
 async function setExample(ex){
@@ -520,7 +539,47 @@ $('#find').oninput=()=>{editing=null;draw();};
 $('#groupPick').onchange=()=>{editing=null;draw();};
 $('#roomPick').onchange=drawRooms;
 $('#lessons').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(b)setDay(Number(b.dataset.day));});
-$('#examples').addEventListener('click',e=>{const b=e.target.closest('button[data-ex]');if(b)setExample(b.dataset.ex);});
+$('#examples').addEventListener('click',e=>{const b=e.target.closest('button[data-ex]');if(b)setExample(b.dataset.ex);const l=e.target.closest('button[data-look]');if(l)preview(l.dataset.look);});
+// ---------------------------------------------------------------- example preview: the slides as the textbook shows them
+let deck=null,pv={id:'',slides:[],i:0};
+function loadDeck(){
+ if(deck)return deck;
+ deck=new Promise((ok,no)=>{if(window.BRAVO_DECK)return ok(window.BRAVO_DECK);const s=document.createElement('script');s.src='../renewal/slides-data.js?t='+Date.now();s.onload=()=>ok(window.BRAVO_DECK);s.onerror=()=>{deck=null;no(new Error('교재 자료를 읽지 못했습니다'));};document.head.append(s);});
+ return deck;
+}
+const src=m=>/^(https?:|data:)/.test(m)?m:'../renewal/'+m;
+function slideHtml(s){
+ let h=(s.phase?'<p class="pv-phase">'+esc(s.phase)+'</p>':'')+'<h3>'+esc(s.title)+'</h3>';
+ if(s.text&&s.text.length)h+=s.brief?'<ul>'+s.text.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':s.text.map(x=>'<p>'+esc(x)+'</p>').join('');
+ if(s.steps&&s.steps.length)h+='<ol>'+s.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
+ if(s.points&&s.points.length)h+='<ul>'+s.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ if(s.media)h+=s.mediaType==='video'?'<video controls preload="metadata" src="'+esc(src(s.media))+'"></video>':s.mediaType==='audio'?'<audio controls src="'+esc(src(s.media))+'"></audio>':'<img src="'+esc(src(s.media))+'" alt="'+esc(s.alt||s.title)+'">';
+ for(const x of [...(s.prompts||[]),...(s.template||[])])h+='<pre>'+esc(x)+'</pre>';
+ if(s.downloads&&s.downloads.length)h+='<ul>'+s.downloads.map(a=>'<li>내려받기 · '+esc(a.name)+'</li>').join('')+'</ul>';
+ if(s.checks&&s.checks.length)h+='<ul class="pv-checks">'+s.checks.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ if(s.note)h+='<p class="pv-note">'+esc(s.note)+'</p>';
+ return h;
+}
+function drawPreview(){
+ const x=EXAMPLES.find(e=>e.id===pv.id),s=pv.slides[pv.i],g=$('#roomPick').value,room=g?rooms.get(roomKeys.get(g===NONE?'':g))||{days:[],extras:[]}:null,on=!!room&&room.extras.includes(pv.id);
+ $('#pvTitle').textContent=x?x.day+'차시 · '+x.name:'예제';
+ $('#pvCount').textContent=pv.slides.length>1?(pv.i+1)+' / '+pv.slides.length:'';
+ $('#pvPrev').hidden=$('#pvNext').hidden=pv.slides.length<2;$('#pvPrev').disabled=pv.i===0;$('#pvNext').disabled=pv.i===pv.slides.length-1;
+ $('#pvToggle').hidden=!g;$('#pvToggle').textContent=on?'이 반에서 닫기':'이 반에 열기';$('#pvToggle').className=on?'':'primary';
+ $('#pvBody').innerHTML=s?slideHtml(s):'<p>이 예제의 장을 찾지 못했습니다.</p>';$('#pvBody').scrollTop=0;
+}
+async function preview(id){
+ try{
+  const d=await loadDeck();
+  pv={id,slides:d.extras.filter(e=>e.ex===id),i:0};
+  drawPreview();if(!$('#exPreview').open)$('#exPreview').showModal();
+ }catch(e){toast(e.message||'미리보기를 열지 못했습니다');}
+}
+$('#pvPrev').onclick=()=>{if(pv.i>0){pv.i--;drawPreview();}};
+$('#pvNext').onclick=()=>{if(pv.i<pv.slides.length-1){pv.i++;drawPreview();}};
+$('#pvToggle').onclick=()=>setExample(pv.id);
+$('#pvClose').onclick=()=>$('#exPreview').close();
+$('#exPreview').addEventListener('click',e=>{if(e.target===$('#exPreview'))$('#exPreview').close();});
 $('#dropGroup').onclick=async()=>{
  const g=$('#groupPick').value,gone=students.filter(s=>g===NONE?!s.group:s.group===g);
  if(!g||!gone.length)return;
