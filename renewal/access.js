@@ -65,10 +65,11 @@ function session(){
 
 // off: no roster in use · checking: first visit, waiting for the roster · open: the teacher opened everything
 // out: nobody signed in · in: signed in, `subjects` lists the open courses and `days` the lessons opened for the
-// student's class (null: the record names no class, so every lesson of an open course is open)
-const S={status:'off',name:'',subjects:[],days:null,note:''};
+// student's class (null: the record names no class, so every lesson of an open course is open), `extras` the extra
+// examples opened for the class (2026-11-29 · null the same way: every example of an open lesson shows)
+const S={status:'off',name:'',subjects:[],days:null,extras:null,note:''};
 const listeners=[];let told='',last=0,busy=null;
-const stamp=()=>JSON.stringify([S.status,S.name,S.subjects,S.days,S.note]);
+const stamp=()=>JSON.stringify([S.status,S.name,S.subjects,S.days,S.extras,S.note]);
 function tell(){const now=stamp();if(now===told)return;told=now;listeners.forEach(f=>{try{f(S);}catch(e){console.error(e);}});}
 
 // One record: its fields, null when there is none, an exception when the roster gave no usable answer.
@@ -87,9 +88,12 @@ const subjectsOf=f=>[...new Set(numbers(f.subjects).filter(n=>COURSES.some(c=>c.
 const classIn=f=>{const v=f.class&&f.class.stringValue;return /^[0-9a-f]{64}$/.test(v||'')?v:'';};
 // The lessons opened for a class. A class nobody has opened a lesson for has no record yet: nothing is open.
 const daysOf=f=>[...new Set(numbers(f&&f.days).filter(n=>Number.isInteger(n)&&n>=1&&n<=12))].sort((a,b)=>a-b);
+// The extra examples opened for a class (examples.py ids: x + 8 hex). None opened: an empty list.
+const extrasOf=f=>[...new Set(((f&&f.extras&&f.extras.arrayValue&&f.extras.arrayValue.values)||[]).map(v=>v&&v.stringValue).filter(v=>/^x[0-9a-f]{8}$/.test(v||'')))];
+const listOr=v=>Array.isArray(v)?v:null;
 
 function settle(open,s){
- S.status=open?'open':s?'in':'out';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;
+ S.status=open?'open':s?'in':'out';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;
  if(S.status!=='out')S.note='';
  tell();
 }
@@ -110,9 +114,9 @@ function refresh(){
    else{
     now.subjects=subjectsOf(mine.value);
     const klass=classIn(mine.value);
-    if(!klass){now.klass='';now.days=null;}
-    else if(klass===asked.klass){if(room.status==='fulfilled')now.days=daysOf(room.value);}
-    else{try{const days=daysOf(await record('classes/'+klass));now.klass=klass;now.days=days;}catch(e){}}   // moved to another class; asked again next time if this got no answer
+    if(!klass){now.klass='';now.days=null;now.extras=null;}
+    else if(klass===asked.klass){if(room.status==='fulfilled'){now.days=daysOf(room.value);now.extras=extrasOf(room.value);}}
+    else{try{const r=await record('classes/'+klass);now.klass=klass;now.days=daysOf(r);now.extras=extrasOf(r);}catch(e){}}   // moved to another class; asked again next time if this got no answer
     const still=session();   // signed out, or in as someone else, while the class was being asked
     if(still&&still.key===now.key)write(STORE,now);else now=still;
    }
@@ -125,13 +129,13 @@ function refresh(){
 async function signIn(name,digits){
  if(!ON)return 'in';
  if(!normName(name)||normDigits(digits).length!==4)return 'unknown';
- let key,fields,klass='',days=null;
+ let key,fields,klass='',days=null,extras=null;
  try{
   key=await keyOf(name,digits);fields=await record('access/'+key);
   if(fields===null)return 'unknown';
-  klass=classIn(fields);if(klass)days=daysOf(await record('classes/'+klass));
+  klass=classIn(fields);if(klass){const r=await record('classes/'+klass);days=daysOf(r);extras=extrasOf(r);}
  }catch(e){return 'offline';}
- write(STORE,{name:String(name).trim().replace(/\s+/g,' '),key,subjects:subjectsOf(fields),klass,days,until:Date.now()+VISIT});
+ write(STORE,{name:String(name).trim().replace(/\s+/g,' '),key,subjects:subjectsOf(fields),klass,days,extras,until:Date.now()+VISIT});
  setCookie(true);S.note='';
  settle(S.status==='open',session());
  return 'in';
@@ -140,7 +144,7 @@ function signOut(){write(STORE,null);setCookie(false);S.note='';settle(S.status=
 function start(){
  if(!ON)return;
  const s=session(),o=read(OPEN);
- S.status=o&&o.open?'open':s?'in':o?'out':'checking';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;told=stamp();
+ S.status=o&&o.open?'open':s?'in':o?'out':'checking';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;told=stamp();
  refresh();
  const again=()=>{if(document.visibilityState==='visible'&&Date.now()-last>RECHECK)refresh();};
  document.addEventListener('visibilitychange',again);setInterval(again,60e3);
@@ -148,6 +152,8 @@ function start(){
 // Why a lesson is closed: '' (it is open) · 'course' (the student was not given its course) · 'day' (the teacher has not opened it for the class yet)
 const why=day=>S.status==='off'||S.status==='open'?'':S.status!=='in'||!S.subjects.includes(Math.ceil(day/4))?'course':S.days&&!S.days.includes(day)?'day':'';
 const allows=day=>!why(day);
+// An extra example shows when its lesson is open and the teacher has opened the example for the class.
+const exampleOpen=(id,day)=>allows(day)&&(S.status!=='in'||S.extras===null||S.extras.includes(id));
 
-window.BRAVO_ACCESS={on:ON,config:C,courses:COURSES,state:S,allows,why,start,refresh,signIn,signOut,keyOf,classOf,sha256,normName,normDigits,subscribe:f=>{listeners.push(f);}};
+window.BRAVO_ACCESS={on:ON,config:C,courses:COURSES,state:S,allows,why,exampleOpen,start,refresh,signIn,signOut,keyOf,classOf,sha256,normName,normDigits,subscribe:f=>{listeners.push(f);}};
 })();

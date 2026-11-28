@@ -10,6 +10,8 @@ const A=window.BRAVO_ACCESS||{state:{status:'off'},allows:()=>true,subscribe(){}
 const allowed=day=>A.allows(day),gated=()=>A.state.status==='checking'||A.state.status==='out';
 // 'day': the course is the student's, but the teacher has not opened this lesson for the class yet (lessons open on the day they are taught)
 const notYet=day=>!!A.why&&A.why(day)==='day';
+// An extra example (examples.py: `ex`) shows when the teacher has opened it for the class (2026-11-29). Reference slides have no `ex`.
+const exOpen=e=>!e.ex||(A.exampleOpen?A.exampleOpen(e.ex,e.day):allowed(e.day));
 const firstOpen=()=>D.lessons.find(l=>allowed(l.day))||null;
 
 // A section is a run of consecutive slides that share a name inside one lesson.
@@ -246,6 +248,16 @@ function lockedScreen(s){
  };
 }
 
+// An extra example the teacher has not opened for the class.
+function exampleClosed(s){
+ const lesson=lessonOf(s.day);
+ $('#stage').innerHTML='<article class="slide cover gate"><span class="label">BRAVO AI LIFE</span><h1>아직 열리지 않은 예제입니다</h1><p>'+s.day+'차시의 추가 예제는 선생님이 열면 보입니다.</p><div class="cover-actions"><button class="primary start" id="exBack">'+s.day+'차시로 돌아가기 →</button><button class="resume" id="exRetry">다시 확인하기</button></div></article>';
+ $('#location').textContent=s.day+'차시 · '+lesson.title;$('#counter').textContent='추가 예제';$('#nextHint').textContent='';
+ $('#prev').disabled=false;$('#next').disabled=false;$('#next').textContent=s.day+'차시로 →';$('#progress').style.width='0%';document.title='Bravo AI Life · 추가 예제';
+ $('#exBack').onclick=()=>go(lesson.id);
+ $('#exRetry').onclick=async()=>{const b=$('#exRetry');b.disabled=true;b.textContent='확인하고 있습니다';await A.refresh();if(document.body.contains(b)){b.disabled=false;b.textContent='다시 확인하기';toast('아직 열리지 않았습니다.');}};
+}
+
 function render(){
  if(gated()){gateScreen();return;}
  document.body.classList.remove('gated');
@@ -255,6 +267,7 @@ function render(){
  $$('video,audio').forEach(v=>v.pause());
  if(!current){cover();$('#stage').scrollTop=0;more();return;}
  if(!allowed(current.day)){lockedScreen(current);$('#stage').scrollTop=0;more();return;}
+ if(!D.slides.includes(current)&&!exOpen(current)){exampleClosed(current);$('#stage').scrollTop=0;more();return;}
  const s=current,ix=D.slides.indexOf(s),extra=ix<0,lesson=lessonOf(s.day);
  tocDay=s.day;
  if(s.kind==='chapter')$('#stage').innerHTML=chapter(s);else slide(s,extra);
@@ -286,12 +299,12 @@ function next(){
  if(gated())return;
  if(!current){const first=firstOpen();if(first)go(first.id);return;}
  if(!allowed(current.day)){const later=D.lessons.find(l=>l.day>current.day&&allowed(l.day));return go(later?later.id:'start');}
- const i=D.slides.indexOf(current);if(i<0)return leaveExtra(1);go(D.slides[i+1]?.id||'start');
+ const i=D.slides.indexOf(current);if(i<0&&!exOpen(current))return go(lessonOf(current.day).id);if(i<0)return leaveExtra(1);go(D.slides[i+1]?.id||'start');
 }
 function prev(){
  if(gated()||!current)return;
  if(!allowed(current.day)){const before=D.slides.filter(x=>x.day<current.day&&allowed(x.day)).pop();return go(before?before.id:'start');}
- const i=D.slides.indexOf(current);if(i<0)return leaveExtra(-1);go(D.slides[i-1]?.id||'start');
+ const i=D.slides.indexOf(current);if(i<0&&!exOpen(current))return go(lessonOf(current.day).id);if(i<0)return leaveExtra(-1);go(D.slides[i-1]?.id||'start');
 }
 
 function toc(){
@@ -309,7 +322,7 @@ function toc(){
   return;
  }
  const lesson=lessonOf(tocDay),first=byId.get(lesson.id),dayExtras=D.extras.filter(e=>e.day===tocDay);
- const series=[...seriesMap.entries()].filter(([k])=>k.startsWith(tocDay+'|')).map(([,v])=>v),extras=dayExtras.filter(e=>!e.series);
+ const series=[...seriesMap.entries()].filter(([k])=>k.startsWith(tocDay+'|')).map(([,v])=>v).filter(v=>exOpen(v[0])),extras=dayExtras.filter(e=>!e.series&&exOpen(e));
  let html='<h3>'+tocDay+'차시 · '+esc(lesson.title)+(first.meta?.date?'<small>'+esc(first.meta.date)+'</small>':'')+'</h3>';
  html+='<div class="toc-list"><button class="from-start" data-jump="'+lesson.id+'"><b>▶</b><span>처음부터 보기</span><small>'+first.total+'장</small></button>';
  html+=sectionsOf(tocDay).map((r,i)=>'<button data-jump="'+r.slides[0].id+'"'+(current&&runOf.get(current.id)===r?' class="here"':'')+'><b>'+(i+1)+'</b><span>'+esc(r.name)+'</span><small>'+r.slides.length+'장</small></button>').join('')+'</div>';
