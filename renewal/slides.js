@@ -244,7 +244,8 @@ function lockedScreen(s){
  $('#lockedRetry').onclick=async()=>{
   const b=$('#lockedRetry');b.disabled=true;b.textContent='확인하고 있습니다';
   await A.refresh();
-  if(document.body.contains(b)){b.disabled=false;b.textContent='다시 확인하기';toast('아직 열리지 않았습니다.');}   // otherwise the lesson is already on the screen
+  // still closed: say so (the screen may have been drawn again meanwhile, e.g. when another lesson was opened)
+  if(!allowed(s.day)){const r=$('#lockedRetry');if(r){r.disabled=false;r.textContent='다시 확인하기';}toast('아직 열리지 않았습니다.');}
  };
 }
 
@@ -255,7 +256,7 @@ function exampleClosed(s){
  $('#location').textContent=s.day+'차시 · '+lesson.title;$('#counter').textContent='추가 예제';$('#nextHint').textContent='';
  $('#prev').disabled=false;$('#next').disabled=false;$('#next').textContent=s.day+'차시로 →';$('#progress').style.width='0%';document.title='Bravo AI Life · 추가 예제';
  $('#exBack').onclick=()=>go(lesson.id);
- $('#exRetry').onclick=async()=>{const b=$('#exRetry');b.disabled=true;b.textContent='확인하고 있습니다';await A.refresh();if(document.body.contains(b)){b.disabled=false;b.textContent='다시 확인하기';toast('아직 열리지 않았습니다.');}};
+ $('#exRetry').onclick=async()=>{const b=$('#exRetry');b.disabled=true;b.textContent='확인하고 있습니다';await A.refresh();if(!exOpen(s)){const r=$('#exRetry');if(r){r.disabled=false;r.textContent='다시 확인하기';}toast('아직 열리지 않았습니다.');}};
 }
 
 function render(){
@@ -335,7 +336,9 @@ function toc(){
   $('#toc').close();go(b.dataset.jump);
  });
 }
-$('#tocButton').onclick=()=>{tocDay=current&&allowed(current.day)?current.day:(firstOpen()||{day:1}).day;toc();$('#toc').showModal();};
+// Opening the table of contents also asks again (at most every 10 s), so an example the teacher has just opened is listed.
+let tocAsked=0;
+$('#tocButton').onclick=()=>{tocDay=current&&allowed(current.day)?current.day:(firstOpen()||{day:1}).day;toc();$('#toc').showModal();if(Date.now()-tocAsked>10e3){tocAsked=Date.now();A.refresh();}};
 $$('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
 $('#prev').onclick=prev;$('#next').onclick=next;
@@ -346,6 +349,14 @@ document.addEventListener('keydown',e=>{
  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev();}
 });
 // The roster answered, or somebody signed in or out: draw again with what is open now.
-A.subscribe(()=>{$$('dialog[open]').forEach(d=>d.close());render();});
-window.addEventListener('hashchange',render);A.start();render();
+// An open table of contents stays open and is drawn again; a newly opened example is announced.
+let seenEx=null;
+A.subscribe(()=>{
+ const ex=A.state.extras,fresh=Array.isArray(ex)&&Array.isArray(seenEx)&&ex.some(x=>!seenEx.includes(x));seenEx=Array.isArray(ex)?[...ex]:null;
+ const keep=$('#toc').open;
+ $$('dialog[open]').forEach(d=>{if(!(keep&&d.id==='toc'))d.close();});
+ render();if(keep)toc();
+ if(fresh)toast('선생님이 예제를 열었습니다 · ☰ 목차 아래에서 볼 수 있습니다');
+});
+window.addEventListener('hashchange',render);A.start();seenEx=Array.isArray(A.state.extras)?[...A.state.extras]:null;render();
 })();

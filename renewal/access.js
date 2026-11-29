@@ -12,7 +12,9 @@ const C=window.BRAVO_ACCESS_CONFIG||{};
 const ON=!!C.projectId&&/^https?:$/.test(location.protocol);
 const BASE='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(C.projectId||'')+'/databases/(default)/documents/';
 const STORE='bravo-access',OPEN='bravo-access-open',COOKIE='bravo_in';
-const HOUR=3600e3,VISIT=12*HOUR,RECHECK=5*60e3;
+// RECHECK: ask again about a minute after the last answer while the page is in front, so a lesson or an example the
+// teacher opens shows up without reloading (2026-11-29, user: “새로고침 안해도 나오게”). Three small reads a time.
+const HOUR=3600e3,VISIT=12*HOUR,RECHECK=50e3;
 const COURSES=[{id:1,name:'AI로 똑똑하게 일하기',days:'1~4차시'},{id:2,name:'AI 영상 놀이터',days:'5~8차시'},{id:3,name:'나에게 딱 맞는 AI 만들기',days:'9~12차시'}];
 
 // The admin page makes the key with these same three functions; change them and no student matches the roster.
@@ -147,7 +149,7 @@ function start(){
  S.status=o&&o.open?'open':s?'in':o?'out':'checking';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;told=stamp();
  refresh();
  const again=()=>{if(document.visibilityState==='visible'&&Date.now()-last>RECHECK)refresh();};
- document.addEventListener('visibilitychange',again);setInterval(again,60e3);
+ document.addEventListener('visibilitychange',again);setInterval(again,15e3);
 }
 // Why a lesson is closed: '' (it is open) · 'course' (the student was not given its course) · 'day' (the teacher has not opened it for the class yet)
 const why=day=>S.status==='off'||S.status==='open'?'':S.status!=='in'||!S.subjects.includes(Math.ceil(day/4))?'course':S.days&&!S.days.includes(day)?'day':'';
