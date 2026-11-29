@@ -108,6 +108,12 @@ main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
 .pv-body pre{white-space:pre-wrap;word-break:keep-all;font:inherit;font-size:15px;line-height:1.7;background:#f3f1ec;border-left:5px solid var(--ink);border-radius:10px;padding:12px 14px;margin:10px 0}
 .pv-body .pv-checks{list-style:'☐  '}
 .pv-body .pv-note{font-size:13px;color:var(--mute)}
+#pvJump{max-width:240px;font-size:14px;padding:6px 8px}
+/* every lesson and example, to look at without opening it (2026-11-29, user: “관리자에서 모든자료 열지않고 볼수있는것도”) */
+.browse{margin-top:14px}
+.browse .ex-row>div button{padding:7px 11px;font-size:14px;border-radius:9px;background:#fff;border:2px solid var(--line);color:var(--sub)}
+.browse .ex-row>div button:hover{border-color:var(--accent)}
+.browse .ex-row>div button.lesson{border-color:var(--ink);color:var(--ink);font-weight:700}
 .lessons .pick{grid-column:1/-1;font-size:17px;color:var(--mute);padding:8px 2px}
 .alarm{background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad);font-size:17px;line-height:1.6;font-weight:600}
 
@@ -182,7 +188,8 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
    <div class="bar"><h2>수업 열기</h2><select id="roomPick" aria-label="수업을 열 반 고르기"></select><span class="count" id="roomNote"></span></div>
    <div class="lessons" id="lessons"></div>
    <details class="examples" id="examples"></details>
-   <p class="hint" style="margin-top:12px">반을 고르고 오늘 수업할 차시를 누르면 그 반 학생에게 열립니다. 다시 누르면 닫힙니다. 학생은 아래 명단에서 열어 준 과목 가운데, 여기서 연 차시만 봅니다. 학생 화면에는 몇 분 안에, 학생이 ‘다시 확인하기’를 누르거나 화면을 새로 고치면 바로 반영됩니다.</p>
+   <details class="examples browse" id="browse"><summary>교재 미리보기 <small>열지 않고 보기 · 학생 화면은 그대로입니다</small></summary><div id="browseRows"></div></details>
+   <p class="hint" style="margin-top:12px">반을 고르고 오늘 수업할 차시를 누르면 그 반 학생에게 열립니다. 다시 누르면 닫힙니다. 학생은 아래 명단에서 열어 준 과목 가운데, 여기서 연 차시만 봅니다. 학생 화면에는 1분 안에, 학생이 ☰ 목차나 ‘다시 확인하기’를 누르면 바로 반영됩니다. ‘교재 미리보기’로 보는 것은 아무 반에도 열리지 않습니다.</p>
   </section>
   <section class="card">
    <h2>학생 넣기</h2>
@@ -212,7 +219,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
  </div>
 </main>
 <datalist id="groupList"></datalist>
-<dialog id="exPreview" aria-label="예제 미리보기"><div class="pv-head"><b id="pvTitle"></b><small id="pvCount"></small><button id="pvPrev">← 이전</button><button id="pvNext">다음 →</button><button id="pvToggle" class="primary"></button><button id="pvClose">닫기</button></div><div class="pv-body" id="pvBody"></div></dialog>
+<dialog id="exPreview" aria-label="예제 미리보기"><div class="pv-head"><b id="pvTitle"></b><small id="pvCount"></small><select id="pvJump" aria-label="장 고르기"></select><button id="pvPrev">← 이전</button><button id="pvNext">다음 →</button><button id="pvToggle" class="primary"></button><button id="pvClose">닫기</button></div><div class="pv-body" id="pvBody"></div></dialog>
 <dialog id="ask"><p id="askText"></p><div class="row"><button id="askNo">취소</button><button id="askYes" class="primary">확인</button></div></dialog>
 <output id="toast" role="status"></output>
 <noscript>이 페이지는 JavaScript를 사용합니다.</noscript>
@@ -561,11 +568,14 @@ function slideHtml(s){
  return h;
 }
 function drawPreview(){
- const x=EXAMPLES.find(e=>e.id===pv.id),s=pv.slides[pv.i],g=$('#roomPick').value,room=g?rooms.get(roomKeys.get(g===NONE?'':g))||{days:[],extras:[]}:null,on=!!room&&room.extras.includes(pv.id);
- $('#pvTitle').textContent=x?x.day+'차시 · '+x.name:'예제';
+ const x=pv.day?null:EXAMPLES.find(e=>e.id===pv.id),s=pv.slides[pv.i],g=$('#roomPick').value,room=g?rooms.get(roomKeys.get(g===NONE?'':g))||{days:[],extras:[]}:null;
+ const on=!!room&&(pv.day?room.days.includes(pv.day):room.extras.includes(pv.id));
+ $('#pvTitle').textContent=pv.day?pv.day+'차시 · '+pv.name:x?x.day+'차시 · '+x.name:'예제';
  $('#pvCount').textContent=pv.slides.length>1?(pv.i+1)+' / '+pv.slides.length:'';
+ const jump=$('#pvJump');jump.hidden=pv.slides.length<4;
+ if(!jump.hidden){if(jump.dataset.of!==pv.id){jump.innerHTML=pv.slides.map((t,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(t.title)+'</option>').join('');jump.dataset.of=pv.id;}jump.value=String(pv.i);}
  $('#pvPrev').hidden=$('#pvNext').hidden=pv.slides.length<2;$('#pvPrev').disabled=pv.i===0;$('#pvNext').disabled=pv.i===pv.slides.length-1;
- $('#pvToggle').hidden=!g;$('#pvToggle').textContent=on?'이 반에서 닫기':'이 반에 열기';$('#pvToggle').className=on?'':'primary';
+ $('#pvToggle').hidden=!g;$('#pvToggle').textContent=pv.day?(on?'이 반에서 '+pv.day+'차시 닫기':'이 반에 '+pv.day+'차시 열기'):(on?'이 반에서 닫기':'이 반에 열기');$('#pvToggle').className=on?'':'primary';
  $('#pvBody').innerHTML=s?slideHtml(s):'<p>이 예제의 장을 찾지 못했습니다.</p>';$('#pvBody').scrollTop=0;
 }
 async function preview(id){
@@ -575,9 +585,24 @@ async function preview(id){
   drawPreview();if(!$('#exPreview').open)$('#exPreview').showModal();
  }catch(e){toast(e.message||'미리보기를 열지 못했습니다');}
 }
+// One whole lesson, as the textbook shows it, without opening it for any class.
+async function previewDay(day){
+ try{
+  const d=await loadDeck(),l=(d.lessons||[]).find(x=>x.day===day);
+  pv={id:'day-'+day,day,name:l?l.title:'',slides:d.slides.filter(s=>s.day===day),i:0};
+  drawPreview();if(!$('#exPreview').open)$('#exPreview').showModal();
+ }catch(e){toast(e.message||'미리보기를 열지 못했습니다');}
+}
+function drawBrowse(){
+ $('#browseRows').innerHTML=Array.from({length:12},(_,i)=>i+1).map(d=>'<div class="ex-row"><b>'+d+'차시</b><div><button class="lesson" data-look-day="'+d+'">수업 보기</button>'
+  +EXAMPLES.filter(x=>x.day===d).map(x=>'<button data-look="'+x.id+'">예제 · '+esc(x.name)+'</button>').join('')+'</div></div>').join('');
+}
+drawBrowse();
+$('#browse').addEventListener('click',e=>{const b=e.target.closest('button[data-look-day]');if(b)previewDay(Number(b.dataset.lookDay));const l=e.target.closest('button[data-look]');if(l)preview(l.dataset.look);});
+$('#pvJump').onchange=()=>{pv.i=Number($('#pvJump').value)||0;drawPreview();};
 $('#pvPrev').onclick=()=>{if(pv.i>0){pv.i--;drawPreview();}};
 $('#pvNext').onclick=()=>{if(pv.i<pv.slides.length-1){pv.i++;drawPreview();}};
-$('#pvToggle').onclick=()=>setExample(pv.id);
+$('#pvToggle').onclick=()=>pv.day?setDay(pv.day):setExample(pv.id);
 $('#pvClose').onclick=()=>$('#exPreview').close();
 $('#exPreview').addEventListener('click',e=>{if(e.target===$('#exPreview'))$('#exPreview').close();});
 $('#dropGroup').onclick=async()=>{
