@@ -279,6 +279,10 @@ noscript{display:block;padding:24px;font-size:18px}
 .cover-who button{padding:7px 13px;border-radius:9px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:600;color:var(--sub)}
 .cover-who button:hover{border-color:var(--accent);color:var(--accent)}
 .cover .cover-chat{margin-top:12px}
+.chat-page .chat-qr{width:min(320px,70vw,40vh);aspect-ratio:1;margin:18px 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;place-items:center}
+.chat-page .chat-qr svg{width:100%;height:100%;display:block}
+.chat-page .cover-actions a{text-decoration:none;display:inline-flex;align-items:center}
+.chat-page .chat-link{word-break:break-all;margin-top:14px}
 .cover .cover-chat a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:16px}
 .j-course li.locked{opacity:.45}
 .toc-none{font-size:17px;line-height:1.7;color:var(--sub)}

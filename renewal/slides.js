@@ -73,7 +73,7 @@ function cover(){
  if(last&&last.number>1)html+='<button class="resume" id="resumeButton">이어서 보기 · '+last.day+'차시 '+last.number+'번째 장</button>';
  html+='</div>';
  if(who)html+='<p class="cover-who"><span><b>'+esc(who.name)+'</b> 님'+(who.subjects.length?' · 열린 과목 Bravo AI Life '+who.subjects.join(' · '):'')+'</span></p>';   // signing out is the top bar’s ‘로그아웃’ (2026-12-01 user: drop the button here)
- if(who&&who.chat)html+='<p class="cover-chat"><a class="resume" href="'+esc(who.chat)+'" target="_blank" rel="noopener">💬 우리 반 오픈채팅방 들어가기 ↗</a></p>';   // the class's link from the admin page (2026-12-01)
+ if(who&&who.chat)html+='<p class="cover-chat"><a class="resume" href="#chat">💬 우리 반 오픈채팅방 · QR</a></p>';   // the class's link from the admin page, on its own page with a QR (2026-12-01)
  // 2026-11-29 (user: the first page has too much text): only the title, the one-line story, the start button and who is signed in.
  // The same lessons on another subject: one line of links, the current edition marked.
  if(EDITIONS.length>1)html+='<nav class="cover-editions" aria-label="주제 고르기"><b>주제 고르기</b>'+EDITIONS.map(x=>(x.key===(E?E.key:'pace')?'<span class="here">':'<a href="'+esc(x.href)+'">')+esc(x.name)+'<small>'+esc(x.scope)+'</small>'+(x.key===(E?E.key:'pace')?'</span>':'</a>')).join('')+'</nav>';
@@ -198,6 +198,27 @@ function consentDialog(ask){
   d.showModal();
  });
 }
+// A QR code for a link, drawn as SVG by qrcode-generator (MIT · loaded from cdnjs only when a QR is shown · 2026-12-01).
+// Resolves '' when the library cannot be loaded (no network): the page then shows the link alone.
+let qrLib=null;
+function qrSvg(text){
+ qrLib=qrLib||new Promise(done=>{if(window.qrcode)return done(true);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.integrity='sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1';s.crossOrigin='anonymous';s.onload=()=>done(!!window.qrcode);s.onerror=()=>{qrLib=null;done(false);};document.head.append(s);});
+ return qrLib.then(ok=>{if(!ok)return '';const q=window.qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:8,margin:2,scalable:true});});
+}
+// The class's open chat as its own page (#chat · 2026-12-01 user: “오픈채팅방 QR로 보여줘.. 별도 페이지”): a large QR for a phone camera,
+// and the link itself for the device in hand. Only for a signed-in student whose class has a link.
+function chatScreen(){
+ const link=A.state.chat;current=null;
+ $('#stage').innerHTML='<article class="slide cover chat-page"><span class="label">BRAVO AI LIFE</span><h1>우리 반 오픈채팅방</h1>'
+  +'<p class="cover-story">휴대폰 카메라로 아래 QR을 비추면 카카오톡 오픈채팅방이 열립니다.</p>'
+  +'<div class="chat-qr" id="chatQr" aria-label="오픈채팅방 QR 코드" role="img"><span class="small">QR을 만들고 있습니다…</span></div>'
+  +'<div class="cover-actions"><a class="primary start" href="'+esc(link)+'" target="_blank" rel="noopener">이 기기에서 바로 열기 ↗</a><button class="resume" id="chatBack">← 처음 화면</button></div>'
+  +'<p class="small chat-link">'+esc(link)+'</p></article>';
+ $('#location').textContent='우리 반 오픈채팅방';$('#counter').textContent='';$('#nextHint').textContent='';
+ $('#prev').disabled=true;$('#next').disabled=false;$('#next').textContent='처음 화면 →';$('#progress').style.width='0%';document.title='Bravo AI Life · 우리 반 오픈채팅방';
+ $('#chatBack').onclick=()=>go('start');
+ qrSvg(link).then(svg=>{const box=$('#chatQr');if(!box||A.state.chat!==link)return;box.innerHTML=svg||'<span class="small">QR을 불러오지 못했습니다. 위의 ‘이 기기에서 바로 열기’를 눌러 주세요.</span>';});
+}
 function gateScreen(){
  document.body.classList.add('gated');current=null;
  let html='<article class="slide cover gate"><span class="label">BRAVO AI LIFE</span><h1>수강생 확인</h1>';
@@ -224,12 +245,13 @@ function gateScreen(){
   const name=$('#gateName').value,b=$('#gateButton');
   if(!A.normName(name)){say('이름을 입력해 주세요.');$('#gateName').focus();return;}
   if(A.normDigits(digits.value).length!==4){say('휴대폰 번호 뒷자리 네 개를 모두 입력해 주세요.');digits.focus();return;}
-  b.disabled=true;
-  const key=await A.keyOf(name,digits.value);
-  if(!agreedFor(key)&&!agreedTry&&!await consentDialog(true)){b.disabled=false;say(refused);return;}
-  say('확인하고 있습니다.');
-  const result=await A.signIn(name,digits.value);
-  if(result==='in'){keepAgreed(key);agreedTry=false;return;}   // the reader has already drawn itself again
+  b.disabled=true;say('확인하고 있습니다.');
+  // The roster is asked first; the notice comes only for a student on it who has not agreed yet (kept on the record · 2026-12-01).
+  // Agreed earlier on this browser (before the record kept it): not asked again, and the record is filled in.
+  const ask=async key=>{if(agreedFor(key)||agreedTry)return true;say('');const ok=await consentDialog(true);if(ok)say('확인하고 있습니다.');return ok;};
+  const result=await A.signIn(name,digits.value,ask);
+  if(result==='in'){A.keyOf(name,digits.value).then(keepAgreed);agreedTry=false;return;}   // the reader has already drawn itself again
+  if(result==='declined'){b.disabled=false;say(refused);return;}
   b.disabled=false;
   say(result==='unknown'?'명단에서 찾지 못했습니다. 이름과 번호 네 자리를 다시 확인해 주세요.':'지금은 확인할 수 없습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.');
  };
@@ -270,6 +292,7 @@ function render(){
  document.body.classList.remove('gated');
  let id=decodeURIComponent(location.hash.slice(1)||'start');
  if(/^day-\d+$/.test(id))id=lessonOf(Number(id.slice(4)))?.id||'start';
+ if(id==='chat'&&A.state.status==='in'&&A.state.chat){$$('video,audio').forEach(v=>v.pause());chatScreen();$('#stage').scrollTop=0;more();return;}
  current=byId.get(id)||null;
  $$('video,audio').forEach(v=>v.pause());
  if(!current){cover();$('#stage').scrollTop=0;more();return;}

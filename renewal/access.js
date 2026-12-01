@@ -94,6 +94,17 @@ const daysOf=f=>[...new Set(numbers(f&&f.days).filter(n=>Number.isInteger(n)&&n>
 // The extra examples opened for a class (examples.py ids: x + 8 hex). None opened: an empty list.
 const extrasOf=f=>[...new Set(((f&&f.extras&&f.extras.arrayValue&&f.extras.arrayValue.values)||[]).map(v=>v&&v.stringValue).filter(v=>/^x[0-9a-f]{8}$/.test(v||'')))];
 const listOr=v=>Array.isArray(v)?v:null;
+// Consent to the privacy notice is kept on the student's own record, access/{key}.agreedAt (2026-12-01 user: “Firebase에 저장”),
+// so it is asked once per student, not once per browser. The rules let anyone add that one field, once, and nothing else.
+const agreedOf=f=>!!(f&&f.agreedAt&&f.agreedAt.timestampValue);
+async function agree(key){
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),6000);
+ try{
+  const r=await fetch(BASE+'access/'+key+'?updateMask.fieldPaths=agreedAt&currentDocument.exists=true',{method:'PATCH',cache:'no-store',signal:stop.signal,
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{agreedAt:{timestampValue:new Date().toISOString()}}})});
+  return r.ok;
+ }catch(e){return false;}finally{clearTimeout(timer);}
+}
 // The class's KakaoTalk open-chat link: only an open.kakao.com/o/… address is ever shown.
 const CHAT=/^https:\/\/open\.kakao\.com\/o\/[A-Za-z0-9]{4,40}$/;
 const chatOf=f=>{const v=f&&f.chat&&f.chat.stringValue;return CHAT.test(v||'')?v:'';};
@@ -131,14 +142,19 @@ function refresh(){
  }).finally(()=>{busy=null;});
  return busy;
 }
-// 'in' · 'unknown' (no such name and digits on the roster) · 'offline' (the roster gave no answer)
-async function signIn(name,digits){
+// 'in' · 'unknown' (no such name and digits on the roster) · 'offline' (the roster gave no answer) · 'declined' (the student did not agree)
+// consent(key): asked only for a student on the roster whose record has no agreement yet; resolves true when given.
+async function signIn(name,digits,consent){
  if(!ON)return 'in';
  if(!normName(name)||normDigits(digits).length!==4)return 'unknown';
  let key,fields,klass='',days=null,extras=null,chat='';
  try{
   key=await keyOf(name,digits);fields=await record('access/'+key);
   if(fields===null)return 'unknown';
+  if(!agreedOf(fields)){
+   if(consent&&!await consent(key))return 'declined';
+   await agree(key);   // no answer: still in; the next sign-in asks the record again
+  }
   klass=classIn(fields);if(klass){const r=await record('classes/'+klass);days=daysOf(r);extras=extrasOf(r);chat=chatOf(r);}
  }catch(e){return 'offline';}
  write(STORE,{name:String(name).trim().replace(/\s+/g,' '),key,subjects:subjectsOf(fields),klass,days,extras,chat,until:Date.now()+VISIT});
