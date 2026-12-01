@@ -73,6 +73,7 @@ function cover(){
  if(last&&last.number>1)html+='<button class="resume" id="resumeButton">이어서 보기 · '+last.day+'차시 '+last.number+'번째 장</button>';
  html+='</div>';
  if(who)html+='<p class="cover-who"><span><b>'+esc(who.name)+'</b> 님'+(who.subjects.length?' · 열린 과목 Bravo AI Life '+who.subjects.join(' · '):'')+'</span></p>';   // signing out is the top bar’s ‘로그아웃’ (2026-12-01 user: drop the button here)
+ if(who&&who.chat)html+='<p class="cover-chat"><a class="resume" href="'+esc(who.chat)+'" target="_blank" rel="noopener">💬 우리 반 오픈채팅방 들어가기 ↗</a></p>';   // the class's link from the admin page (2026-12-01)
  // 2026-11-29 (user: the first page has too much text): only the title, the one-line story, the start button and who is signed in.
  // The same lessons on another subject: one line of links, the current edition marked.
  if(EDITIONS.length>1)html+='<nav class="cover-editions" aria-label="주제 고르기"><b>주제 고르기</b>'+EDITIONS.map(x=>(x.key===(E?E.key:'pace')?'<span class="here">':'<a href="'+esc(x.href)+'">')+esc(x.name)+'<small>'+esc(x.scope)+'</small>'+(x.key===(E?E.key:'pace')?'</span>':'</a>')).join('')+'</nav>';
