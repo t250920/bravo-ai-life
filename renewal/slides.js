@@ -73,7 +73,6 @@ function cover(){
  if(last&&last.number>1)html+='<button class="resume" id="resumeButton">이어서 보기 · '+last.day+'차시 '+last.number+'번째 장</button>';
  html+='</div>';
  if(who)html+='<p class="cover-who"><span><b>'+esc(who.name)+'</b> 님'+(who.subjects.length?' · 열린 과목 Bravo AI Life '+who.subjects.join(' · '):'')+'</span></p>';   // signing out is the top bar’s ‘로그아웃’ (2026-12-01 user: drop the button here)
- if(who&&who.chat)html+='<p class="cover-chat"><a class="resume" href="#chat">💬 우리 반 오픈채팅방 · QR</a></p>';   // the class's link from the admin page, on its own page with a QR (2026-12-01)
  // 2026-11-29 (user: the first page has too much text): only the title, the one-line story, the start button and who is signed in.
  // The same lessons on another subject: one line of links, the current edition marked.
  if(EDITIONS.length>1)html+='<nav class="cover-editions" aria-label="주제 고르기"><b>주제 고르기</b>'+EDITIONS.map(x=>(x.key===(E?E.key:'pace')?'<span class="here">':'<a href="'+esc(x.href)+'">')+esc(x.name)+'<small>'+esc(x.scope)+'</small>'+(x.key===(E?E.key:'pace')?'</span>':'</a>')).join('')+'</nav>';
@@ -207,16 +206,22 @@ function qrSvg(text){
 }
 // The class's open chat as its own page (#chat · 2026-12-01 user: “오픈채팅방 QR로 보여줘.. 별도 페이지”): a large QR for a phone camera,
 // and the link itself for the device in hand. Only for a signed-in student whose class has a link.
+// 2026-12-01 (user: “2페이지로해줘 버튼 없애주고” → lesson 1, page 2): it sits between the cover of lesson 1 and its first slide
+// for a student whose class has a link; it is not a slide of the deck, so no slide number moves.
+let onChat=false;
+const hasChat=()=>A.state.status==='in'&&!!A.state.chat&&allowed(1);
+const afterChat=()=>{const i=D.slides.findIndex(x=>x.id===lessonOf(1).id);return i<0?null:D.slides[i+1];};
+const isLesson1=s=>!!s&&s.id===lessonOf(1).id;
 function chatScreen(){
- const link=A.state.chat;current=null;
+ const link=A.state.chat,l=lessonOf(1);current=null;onChat=true;
  $('#stage').innerHTML='<article class="slide cover chat-page"><span class="label">BRAVO AI LIFE</span><h1>우리 반 오픈채팅방</h1>'
   +'<p class="cover-story">휴대폰 카메라로 아래 QR을 비추면 카카오톡 오픈채팅방이 열립니다.</p>'
   +'<div class="chat-qr" id="chatQr" aria-label="오픈채팅방 QR 코드" role="img"><span class="small">QR을 만들고 있습니다…</span></div>'
-  +'<div class="cover-actions"><a class="primary start" href="'+esc(link)+'" target="_blank" rel="noopener">이 기기에서 바로 열기 ↗</a><button class="resume" id="chatBack">← 처음 화면</button></div>'
+  +'<div class="cover-actions"><a class="primary start" href="'+esc(link)+'" target="_blank" rel="noopener">이 기기에서 바로 열기 ↗</a></div>'
   +'<p class="small chat-link">'+esc(link)+'</p></article>';
- $('#location').textContent='우리 반 오픈채팅방';$('#counter').textContent='';$('#nextHint').textContent='';
- $('#prev').disabled=true;$('#next').disabled=false;$('#next').textContent='처음 화면 →';$('#progress').style.width='0%';document.title='Bravo AI Life · 우리 반 오픈채팅방';
- $('#chatBack').onclick=()=>go('start');
+ const n=afterChat();
+ $('#location').textContent='1차시 · '+l.title;$('#counter').textContent='1차시 · 우리 반 오픈채팅방';$('#nextHint').textContent=n?'다음: '+n.title:'';
+ $('#prev').disabled=false;$('#next').disabled=false;$('#next').textContent='다음 →';$('#progress').style.width='1%';document.title='1차시 · 우리 반 오픈채팅방';
  qrSvg(link).then(svg=>{const box=$('#chatQr');if(!box||A.state.chat!==link)return;box.innerHTML=svg||'<span class="small">QR을 불러오지 못했습니다. 위의 ‘이 기기에서 바로 열기’를 눌러 주세요.</span>';});
 }
 function gateScreen(){
@@ -292,7 +297,8 @@ function render(){
  document.body.classList.remove('gated');
  let id=decodeURIComponent(location.hash.slice(1)||'start');
  if(/^day-\d+$/.test(id))id=lessonOf(Number(id.slice(4)))?.id||'start';
- if(id==='chat'&&A.state.status==='in'&&A.state.chat){$$('video,audio').forEach(v=>v.pause());chatScreen();$('#stage').scrollTop=0;more();return;}
+ onChat=false;
+ if(id==='chat'&&hasChat()){$$('video,audio').forEach(v=>v.pause());chatScreen();$('#stage').scrollTop=0;more();return;}
  current=byId.get(id)||null;
  $$('video,audio').forEach(v=>v.pause());
  if(!current){cover();$('#stage').scrollTop=0;more();return;}
@@ -310,6 +316,7 @@ function render(){
  $('#counter').textContent=mates?'선택 실습　'+(mi+1)+' / '+mates.length:extra?'선택 예제':s.day+'차시　'+s.number+' / '+s.total;
  const next=D.slides[ix+1];
  $('#nextHint').textContent=extra?(mateNext?'다음: '+mateNext.title:'원래 보던 수업으로 돌아갑니다'):next?(next.day!==s.day?(allowed(next.day)?'다음: '+next.day+'차시 시작':notYet(next.day)?'다음 차시는 수업하는 날 열립니다':'다음 차시는 열리지 않은 과목입니다'):'다음: '+next.title):(E?E.last:'전체 수업의 마지막 장입니다');
+ if(isLesson1(s)&&hasChat())$('#nextHint').textContent='다음: 우리 반 오픈채팅방';
  $('#progress').style.width=mates?((mi+1)/mates.length*100)+'%':extra?'100%':(s.number/s.total*100)+'%';
  document.title=(mates?'선택 실습 '+(mi+1)+'/'+mates.length:extra?'선택 예제':s.day+'차시 '+s.number+'/'+s.total)+' · '+s.title;
  $('#stage').scrollTop=0;$('#stage').focus({preventScroll:true});more();
@@ -327,12 +334,16 @@ function leaveExtra(step){
 }
 function next(){
  if(gated())return;
+ if(onChat){const n=afterChat();return go(n?n.id:'start');}
  if(!current){const first=firstOpen();if(first)go(first.id);return;}
  if(!allowed(current.day)){const later=D.lessons.find(l=>l.day>current.day&&allowed(l.day));return go(later?later.id:'start');}
+ if(isLesson1(current)&&hasChat())return go('chat');
  const i=D.slides.indexOf(current);if(i<0&&!exOpen(current))return go(lessonOf(current.day).id);if(i<0)return leaveExtra(1);go(D.slides[i+1]?.id||'start');
 }
 function prev(){
+ if(onChat)return go(lessonOf(1).id);
  if(gated()||!current)return;
+ if(current===afterChat()&&hasChat())return go('chat');
  if(!allowed(current.day)){const before=D.slides.filter(x=>x.day<current.day&&allowed(x.day)).pop();return go(before?before.id:'start');}
  const i=D.slides.indexOf(current);if(i<0&&!exOpen(current))return go(lessonOf(current.day).id);if(i<0)return leaveExtra(-1);go(D.slides[i-1]?.id||'start');
 }
