@@ -129,6 +129,8 @@ function slide(s,extra){
  if(s.points?.length)lead+='<ul class="points">'+s.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';
  if(s.journey)lead+=journeyMap(s.journey);
  if(s.openLink)lead+='<p><a class="open-platform" href="'+esc(s.openLink.url)+'" target="_blank" rel="noopener">'+esc(s.openLink.name)+'</a></p>';
+ // the class's hand-in folder from the admin page (2026-12-01 · ‘AI로 하고 싶은 것 적어 내기’)
+ if(s.submit)lead+=A.state.submit?'<p><a class="open-platform" href="'+esc(A.state.submit)+'" target="_blank" rel="noopener">📂 제출 폴더 열기 ↗</a></p>':'<p class="submit-wait">선생님이 제출 폴더를 열면 여기에 ‘제출 폴더 열기’ 단추가 생깁니다.</p>';
  if(s.downloads?.length)lead+='<div class="downloads">'+s.downloads.map(a=>'<a download href="'+esc(a.url)+'">'+esc(a.name)+'</a>').join('')+'</div>';
  let after='';
  const promptLabel=s.copyLabel||'복사해서 AI에 입력하세요';

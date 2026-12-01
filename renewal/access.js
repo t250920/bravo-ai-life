@@ -70,9 +70,9 @@ function session(){
 // student's class (null: the record names no class, so every lesson of an open course is open), `extras` the extra
 // examples opened for the class (2026-11-29 · null the same way: every example of an open lesson shows)
 // `chat`: the class's open-chat link the teacher set on the admin page ('' none · 2026-12-01 user: “반별로”)
-const S={status:'off',name:'',subjects:[],days:null,extras:null,chat:'',note:''};
+const S={status:'off',name:'',subjects:[],days:null,extras:null,chat:'',submit:'',note:''};
 const listeners=[];let told='',last=0,busy=null;
-const stamp=()=>JSON.stringify([S.status,S.name,S.subjects,S.days,S.extras,S.chat,S.note]);
+const stamp=()=>JSON.stringify([S.status,S.name,S.subjects,S.days,S.extras,S.chat,S.submit,S.note]);
 function tell(){const now=stamp();if(now===told)return;told=now;listeners.forEach(f=>{try{f(S);}catch(e){console.error(e);}});}
 
 // One record: its fields, null when there is none, an exception when the roster gave no usable answer.
@@ -108,9 +108,12 @@ async function agree(key){
 // The class's KakaoTalk open-chat link: only an open.kakao.com/o/… address is ever shown.
 const CHAT=/^https:\/\/open\.kakao\.com\/o\/[A-Za-z0-9]{4,40}$/;
 const chatOf=f=>{const v=f&&f.chat&&f.chat.stringValue;return CHAT.test(v||'')?v:'';};
+// The class's Google Drive folder for handing in the ‘AI로 하고 싶은 것’ form (2026-12-01): a drive.google.com/drive/folders/… address only.
+const DRIVE=/^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]{10,80}$/;
+const submitOf=f=>{const v=f&&f.submit&&f.submit.stringValue;return DRIVE.test(v||'')?v:'';};
 
 function settle(open,s){
- S.status=open?'open':s?'in':'out';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';
+ S.status=open?'open':s?'in':'out';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';
  if(S.status!=='out')S.note='';
  tell();
 }
@@ -131,9 +134,9 @@ function refresh(){
    else{
     now.subjects=subjectsOf(mine.value);
     const klass=classIn(mine.value);
-    if(!klass){now.klass='';now.days=null;now.extras=null;now.chat='';}
-    else if(klass===asked.klass){if(room.status==='fulfilled'){now.days=daysOf(room.value);now.extras=extrasOf(room.value);now.chat=chatOf(room.value);}}
-    else{try{const r=await record('classes/'+klass);now.klass=klass;now.days=daysOf(r);now.extras=extrasOf(r);now.chat=chatOf(r);}catch(e){}}   // moved to another class; asked again next time if this got no answer
+    if(!klass){now.klass='';now.days=null;now.extras=null;now.chat='';now.submit='';}
+    else if(klass===asked.klass){if(room.status==='fulfilled'){now.days=daysOf(room.value);now.extras=extrasOf(room.value);now.chat=chatOf(room.value);now.submit=submitOf(room.value);}}
+    else{try{const r=await record('classes/'+klass);now.klass=klass;now.days=daysOf(r);now.extras=extrasOf(r);now.chat=chatOf(r);now.submit=submitOf(r);}catch(e){}}   // moved to another class; asked again next time if this got no answer
     const still=session();   // signed out, or in as someone else, while the class was being asked
     if(still&&still.key===now.key)write(STORE,now);else now=still;
    }
@@ -147,7 +150,7 @@ function refresh(){
 async function signIn(name,digits,consent){
  if(!ON)return 'in';
  if(!normName(name)||normDigits(digits).length!==4)return 'unknown';
- let key,fields,klass='',days=null,extras=null,chat='';
+ let key,fields,klass='',days=null,extras=null,chat='',submit='';
  try{
   key=await keyOf(name,digits);fields=await record('access/'+key);
   if(fields===null)return 'unknown';
@@ -155,9 +158,9 @@ async function signIn(name,digits,consent){
    if(consent&&!await consent(key))return 'declined';
    await agree(key);   // no answer: still in; the next sign-in asks the record again
   }
-  klass=classIn(fields);if(klass){const r=await record('classes/'+klass);days=daysOf(r);extras=extrasOf(r);chat=chatOf(r);}
+  klass=classIn(fields);if(klass){const r=await record('classes/'+klass);days=daysOf(r);extras=extrasOf(r);chat=chatOf(r);submit=submitOf(r);}
  }catch(e){return 'offline';}
- write(STORE,{name:String(name).trim().replace(/\s+/g,' '),key,subjects:subjectsOf(fields),klass,days,extras,chat,until:Date.now()+VISIT});
+ write(STORE,{name:String(name).trim().replace(/\s+/g,' '),key,subjects:subjectsOf(fields),klass,days,extras,chat,submit,until:Date.now()+VISIT});
  setCookie(true);S.note='';
  settle(S.status==='open',session());
  return 'in';
@@ -166,7 +169,7 @@ function signOut(){write(STORE,null);setCookie(false);S.note='';settle(S.status=
 function start(){
  if(!ON)return;
  const s=session(),o=read(OPEN);
- S.status=o&&o.open?'open':s?'in':o?'out':'checking';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';told=stamp();
+ S.status=o&&o.open?'open':s?'in':o?'out':'checking';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';told=stamp();
  refresh();
  const again=()=>{if(document.visibilityState==='visible'&&Date.now()-last>RECHECK)refresh();};
  document.addEventListener('visibilitychange',again);setInterval(again,15e3);
