@@ -125,7 +125,8 @@ html.js .slide.on{display:block}
 .checks p{color:var(--muted)}
 .end figcaption b{display:block}
 .end figcaption span{color:var(--card)}
-.end .pic a{display:block;background:#fff;border-radius:12px}
+.end figcaption a{color:inherit;background:none;width:auto;height:auto;padding:0;display:inline}
+.end .pic a.qrlink{display:block;background:#fff;border-radius:12px}
 
 /* ---- narrow windows and phones: the same slide, one per page, laid out to be read */
 html:not(.present) .deck{max-width:760px;margin:0 auto}
@@ -201,7 +202,7 @@ html:not(.present) .checks li{padding:16px 18px;gap:16px}
 html:not(.present) .checks b{font-size:18px}
 html:not(.present) .checks p{font-size:15.5px;margin-top:2px}
 html:not(.present) .end .pic{text-align:center}
-html:not(.present) .end .pic a{width:232px;padding:16px;margin:0 auto}
+html:not(.present) .end .pic a.qrlink{width:232px;padding:16px;margin:0 auto}
 html:not(.present) .end figcaption{margin-top:14px}
 html:not(.present) .end figcaption b{font-size:16px}
 html:not(.present) .end figcaption span{font-size:15px}
@@ -232,7 +233,7 @@ html:not(.present) .end figcaption span{font-size:15px}
 html:not(.present) #s1 h1{font-size:52px;line-height:1.15}
 .present .cover .pic .cap{margin-top:13px}
 .present .end .pic{left:730px;width:499px;text-align:center}
-.present .end .pic a{width:317px;height:317px;padding:24px;margin:0 auto}
+.present .end .pic a.qrlink{width:317px;height:317px;padding:24px;margin:0 auto}
 .present .end .pic img{width:269px;height:269px}
 .present .end figcaption{margin-top:19px}
 .present .end figcaption b{font-size:18.7px}
@@ -453,8 +454,8 @@ html:not(.present) #s1 h1{font-size:52px;line-height:1.15}
     <p class="sub">휴대폰 카메라로 QR을 비추면 바로 열립니다</p>
   </div>
   <figure class="pic">
-    <a href="https://gptnara.com" target="_blank" rel="noopener"><img src="img/qr.png" width="546" height="546" alt="gptnara.com QR 코드"></a>
-    <figcaption><b>교재 열기</b><span>https://gptnara.com</span></figcaption>
+    <a class="qrlink" href="https://gptnara.com" target="_blank" rel="noopener"><img src="img/qr.png" width="546" height="546" alt="gptnara.com QR 코드"></a>
+    <figcaption><b>교재 열기</b><span>gptnara.com</span></figcaption>
   </figure>
 </section>
 
