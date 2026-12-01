@@ -247,6 +247,8 @@ noscript{display:block;padding:24px;font-size:18px}
 .gated .controls{display:none}
 .gated #stage{grid-row:2/4}
 .gated #tocButton{visibility:hidden}
+#signOutTop{display:none}
+.signed-in:not(.gated) #signOutTop{display:inline-block}
 .gate{gap:12px}
 .gate-form{display:grid;gap:8px;width:min(100%,440px);margin-top:6px}
 .gate-form>label{font-size:18px;font-weight:700;margin-top:8px}
