@@ -79,6 +79,11 @@ main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
 .lessons button:hover{border-color:var(--accent);background:#fff}
 .lessons button[aria-pressed=true]{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .lessons button[aria-pressed=true] small{color:var(--ok)}
+.chat-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px;margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
+.chat-row label{font-weight:700}
+.chat-row button{font:inherit;font-size:16px;font-weight:700;padding:9px 16px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+.chat-row small{grid-column:1/-1;color:var(--mute);font-size:14px}
+@media (max-width:640px){.chat-row{grid-template-columns:1fr}}
 .examples{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
 .examples:empty{display:none}
 .examples summary{cursor:pointer;font-weight:700;font-size:16px}
@@ -187,6 +192,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
   <section class="card today">
    <div class="bar"><h2>수업 열기</h2><select id="roomPick" aria-label="수업을 열 반 고르기"></select><span class="count" id="roomNote"></span></div>
    <div class="lessons" id="lessons"></div>
+   <form class="chat-row" id="chatForm" hidden autocomplete="off"><label for="chatLink">이 반 오픈채팅방</label><input type="text" id="chatLink" placeholder="https://open.kakao.com/o/…" spellcheck="false"><button type="submit" id="chatSave">저장</button><small id="chatNote">저장하면 이 반 학생의 시작 화면에 ‘우리 반 오픈채팅방 들어가기’가 보입니다. 비우고 저장하면 사라집니다.</small></form>
    <details class="examples" id="examples"></details>
    <details class="examples browse" id="browse"><summary>교재 미리보기 <small>열지 않고 보기 · 학생 화면은 그대로입니다</small></summary><div id="browseRows"></div></details>
    <p class="hint" style="margin-top:12px">반을 고르고 오늘 수업할 차시를 누르면 그 반 학생에게 열립니다. 다시 누르면 닫힙니다. 학생은 아래 명단에서 열어 준 과목 가운데, 여기서 연 차시만 봅니다. 학생 화면에는 1분 안에, 학생이 ☰ 목차나 ‘다시 확인하기’를 누르면 바로 반영됩니다. ‘교재 미리보기’로 보는 것은 아무 반에도 열리지 않습니다.</p>
@@ -260,8 +266,9 @@ async function firebaseStore(){
   },
   // classes/{key}: the lessons the teacher has opened for one class. The reader fetches the one its student belongs to.
   // classes/{key}.extras: the extra examples opened for the class (2026-11-29 · ids from renewal/examples.js).
-  rooms:async()=>new Map((await fs.getDocs(fs.collection(db,'classes'))).docs.map(d=>[d.id,{days:(d.data().days||[]).map(Number),extras:(d.data().extras||[]).filter(x=>typeof x==='string')}])),
-  setRoom:(id,room)=>fs.setDoc(fs.doc(db,'classes',id),{days:room.days,extras:room.extras,updatedAt:fs.serverTimestamp()}),
+  // classes/{key}.chat: the class's KakaoTalk open-chat link (2026-12-01). Written only when set, so lessons still open before the new rules are published.
+  rooms:async()=>new Map((await fs.getDocs(fs.collection(db,'classes'))).docs.map(d=>[d.id,{days:(d.data().days||[]).map(Number),extras:(d.data().extras||[]).filter(x=>typeof x==='string'),chat:typeof d.data().chat==='string'?d.data().chat:''}])),
+  setRoom:(id,room)=>fs.setDoc(fs.doc(db,'classes',id),{days:room.days,extras:room.extras,...(room.chat?{chat:room.chat}:{}),updatedAt:fs.serverTimestamp()}),
   dropRoom:id=>fs.deleteDoc(fs.doc(db,'classes',id)),
   getOpen:async()=>{const d=await fs.getDoc(fs.doc(db,'settings','gate'));return d.exists()&&d.data().open===true;},
   setOpen:v=>fs.setDoc(fs.doc(db,'settings','gate'),{open:!!v,updatedAt:fs.serverTimestamp()}),
@@ -278,10 +285,10 @@ async function firebaseStore(){
 function demoStore(){
  const who=new URLSearchParams(location.search).get('demo');let data=[],gate=false;const kept=new Map();
  // for the checks: the opened lessons and examples of each class
- const demoShow=()=>{window.__demoRooms=Object.fromEntries([...kept].map(([k,v])=>[k,v.days]));window.__demoExtras=Object.fromEntries([...kept].map(([k,v])=>[k,v.extras]));};
+ const demoShow=()=>{window.__demoRooms=Object.fromEntries([...kept].map(([k,v])=>[k,v.days]));window.__demoExtras=Object.fromEntries([...kept].map(([k,v])=>[k,v.extras]));window.__demoChats=Object.fromEntries([...kept].map(([k,v])=>[k,v.chat||'']));};
  const seed=[['홍길동','1234',[1],'12월 1일 개강 화요일 반'],['김영희','5678',[1,2],'12월 1일 개강 화요일 반'],['이철수','0000',[1,2,3],''],['박민수','4321',[],'12월 3일 개강 목요일 반'],['최수진','2468',[2],'12월 3일 개강 목요일 반']];
  // The first class has had its first two lessons; the students carry no class key yet, as records made before lessons opened by the day.
- const ready=Promise.all(seed.map(async([name,last4,subjects,group])=>({key:await A.keyOf(name,last4),name,last4,subjects,group}))).then(async v=>{data=v;kept.set(await A.classOf(seed[0][3]),{days:[1,2],extras:[]});demoShow();});
+ const ready=Promise.all(seed.map(async([name,last4,subjects,group])=>({key:await A.keyOf(name,last4),name,last4,subjects,group}))).then(async v=>{data=v;kept.set(await A.classOf(seed[0][3]),{days:[1,2],extras:[],chat:''});demoShow();});
  const copy=s=>({...s,subjects:[...s.subjects]});
  return {
   watch:f=>{f({email:'demo@localhost',name:'미리 보기'});},
@@ -293,8 +300,8 @@ function demoStore(){
    data=data.filter(s=>!gone.includes(s.key)&&!list.some(x=>x.key===s.key)).concat(list.map(copy));
    window.__demoRoster=data;
   },
-  rooms:async()=>{await ready;return new Map([...kept].map(([k,v])=>[k,{days:[...v.days],extras:[...v.extras]}]));},
-  async setRoom(id,room){if(who==='broken')throw Object.assign(new Error('demo'),{code:'unavailable'});kept.set(id,{days:[...room.days],extras:[...room.extras]});demoShow();},
+  rooms:async()=>{await ready;return new Map([...kept].map(([k,v])=>[k,{days:[...v.days],extras:[...v.extras],chat:v.chat||''}]));},
+  async setRoom(id,room){if(who==='broken')throw Object.assign(new Error('demo'),{code:'unavailable'});kept.set(id,{days:[...room.days],extras:[...room.extras],chat:room.chat||''});demoShow();},
   async dropRoom(id){kept.delete(id);demoShow();},
   getOpen:async()=>gate,setOpen:async v=>{gate=!!v;},
   leaks:async()=>[],
@@ -410,8 +417,10 @@ function drawRooms(){
  pick.innerHTML=(list.length===1?'':'<option value="">반을 고르세요</option>')+list.map(g=>'<option value="'+esc(g||NONE)+'">'+esc(g||'반 없음')+' ('+inRoom(g||NONE).length+'명)</option>').join('');
  pick.value=[...pick.options].some(o=>o.value===was)?was:(pick.options[0]?pick.options[0].value:'');
  const g=pick.value;
+ $('#chatForm').hidden=!g;
  if(!g){$('#roomNote').textContent='';$('#lessons').innerHTML='<p class="pick">'+(students.length?'반을 고르면 차시가 나옵니다.':'아직 학생이 없습니다. 아래에서 학생을 넣으면 반이 생깁니다.')+'</p>';return;}
- const room=rooms.get(roomKeys.get(g===NONE?'':g))||{days:[],extras:[]},days=room.days,mates=inRoom(g);
+ const room=rooms.get(roomKeys.get(g===NONE?'':g))||{days:[],extras:[],chat:''},days=room.days,mates=inRoom(g);
+ if(document.activeElement!==$('#chatLink'))$('#chatLink').value=room.chat||'';
  $('#roomNote').textContent=(days.length?'열린 차시: '+days.join(', '):'아직 연 차시가 없습니다')+(room.extras.length?' · 열린 예제 '+room.extras.length+'개':'');
  $('#lessons').innerHTML=COURSES.map(c=>'<section><h3>'+c.id+'과목<small>이 반 '+mates.length+'명 중 '+mates.filter(s=>s.subjects.includes(c.id)).length+'명에게 열린 과목</small></h3><div class="days">'
   +[1,2,3,4].map(i=>(c.id-1)*4+i).map(d=>'<button data-day="'+d+'" aria-pressed="'+days.includes(d)+'">'+d+'차시<small>'+(days.includes(d)?'열림':'닫힘')+'</small></button>').join('')+'</div></section>').join('');
@@ -425,17 +434,28 @@ function drawRooms(){
 }
 async function setExample(ex){
  const g=$('#roomPick').value;if(!g)return;
- const id=await roomKey(g===NONE?'':g),before=rooms.get(id)||{days:[],extras:[]},on=!before.extras.includes(ex),x=EXAMPLES.find(e=>e.id===ex);
- rooms.set(id,{days:before.days,extras:on?[...before.extras,ex]:before.extras.filter(e=>e!==ex)});drawRooms();
+ const id=await roomKey(g===NONE?'':g),before=rooms.get(id)||{days:[],extras:[],chat:''},on=!before.extras.includes(ex),x=EXAMPLES.find(e=>e.id===ex);
+ rooms.set(id,{chat:before.chat||'',days:before.days,extras:on?[...before.extras,ex]:before.extras.filter(e=>e!==ex)});drawRooms();
  try{
   await store.setRoom(id,rooms.get(id));
   toast((g===NONE?'반 없음':g)+' · '+(x?x.day+'차시 ‘'+x.name+'’':'예제')+'를 '+(on?'열었습니다':'닫았습니다')+(on&&x&&!before.days.includes(x.day)?' ('+x.day+'차시가 열려야 학생에게 보입니다)':''));
  }catch(e){rooms.set(id,before);drawRooms();fail(e);}
 }
+// The class's open-chat link (2026-12-01 user: “반별로”): only https://open.kakao.com/o/… is kept; empty removes it.
+const CHAT=/^https:\/\/open\.kakao\.com\/o\/[A-Za-z0-9]{4,40}$/;
+async function setChat(value){
+ const g=$('#roomPick').value;if(!g)return;
+ const link=String(value||'').trim().replace(/[?#].*$/,'');
+ if(link&&!CHAT.test(link)){toast('오픈채팅 링크는 https://open.kakao.com/o/ 로 시작하는 주소를 그대로 붙여 넣어 주세요.');$('#chatLink').focus();return;}
+ const id=await roomKey(g===NONE?'':g),before=rooms.get(id)||{days:[],extras:[],chat:''},name=g===NONE?'반 없음':g;
+ rooms.set(id,{days:before.days,extras:before.extras,chat:link});$('#chatLink').value=link;drawRooms();
+ try{await store.setRoom(id,rooms.get(id));toast(name+' · 오픈채팅 링크를 '+(link?'저장했습니다':'지웠습니다'));}
+ catch(e){rooms.set(id,before);$('#chatLink').value=before.chat||'';drawRooms();fail(e);}
+}
 async function setDay(day){
  const g=$('#roomPick').value;if(!g)return;
- const id=await roomKey(g===NONE?'':g),before=rooms.get(id)||{days:[],extras:[]},on=!before.days.includes(day),name=g===NONE?'반 없음':g;
- rooms.set(id,{days:on?[...before.days,day].sort((a,b)=>a-b):before.days.filter(d=>d!==day),extras:before.extras});drawRooms();
+ const id=await roomKey(g===NONE?'':g),before=rooms.get(id)||{days:[],extras:[],chat:''},on=!before.days.includes(day),name=g===NONE?'반 없음':g;
+ rooms.set(id,{chat:before.chat||'',days:on?[...before.days,day].sort((a,b)=>a-b):before.days.filter(d=>d!==day),extras:before.extras});drawRooms();
  try{
   await store.setRoom(id,rooms.get(id));
   const takers=inRoom(g).filter(s=>s.subjects.includes(Math.ceil(day/4))).length;
@@ -544,7 +564,8 @@ $('#manyForm').onsubmit=async e=>{
 };
 $('#find').oninput=()=>{editing=null;draw();};
 $('#groupPick').onchange=()=>{editing=null;draw();};
-$('#roomPick').onchange=drawRooms;
+$('#roomPick').onchange=()=>{$('#chatLink').value='';drawRooms();};
+$('#chatForm').onsubmit=e=>{e.preventDefault();setChat($('#chatLink').value);};
 $('#lessons').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(b)setDay(Number(b.dataset.day));});
 $('#examples').addEventListener('click',e=>{const b=e.target.closest('button[data-ex]');if(b)setExample(b.dataset.ex);const l=e.target.closest('button[data-look]');if(l)preview(l.dataset.look);});
 // ---------------------------------------------------------------- example preview: the slides as the textbook shows them
