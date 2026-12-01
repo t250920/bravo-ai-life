@@ -136,6 +136,8 @@ function slide(s,extra){
  const promptLabel=s.copyLabel||'복사해서 AI에 입력하세요';
  after+=ps.map((p,i)=>copyBox(p,i,promptLabel,s.copyLabel?'answer':'request')).join('');
  after+=tp.map((p,i)=>copyBox(p,ps.length+i,promptLabel,'request')).join('');
+ // ready-made requests in the shape of the template above (2026-12-01)
+ if(s.examples?.length)after+='<h2 class="ex-head">이 틀로 쓴 예시 · 그대로 복사해 써 보세요</h2>'+s.examples.map((p,i)=>copyBox(p,ps.length+tp.length+i,'예시 '+(i+1),'request')).join('');
  if(s.promptReflowed&&ps.length)after+='<p class="reflow-note">원문 내용은 그대로이며, 읽기 쉽게 줄바꿈만 정리했습니다.</p>';
  if(s.checks?.length)after+='<section class="checkbox"><h2>'+(s.kind==='recap'?'오늘 직접 해 본 일':'확인하세요')+'</h2>'+checklist(s.checks)+'</section>';
  if(s.next)after+='<p class="next-lesson">'+esc(s.next)+'</p>';
