@@ -102,11 +102,12 @@ function chapter(s){
 }
 
 // The map of the whole course: three courses, twelve lessons, one business.
+// The map of the twelve lessons is only to look at: its rows do not open a lesson (2026-12-01 user: “여기 클릭 안되게해줘”).
 function journeyMap(j){
  let html='<div class="journey'+(j.courses.length===1?' one':'')+'">';
  j.courses.forEach((name,c)=>{
   html+='<section class="j-course'+(c+1===j.course?' now':'')+'"><h2><small>Bravo AI Life '+(c+1)+'</small>'+esc(name)+'</h2><ol>';
-  html+=j.stages.filter(st=>Math.ceil(st.day/4)===c+1).map(st=>'<li'+(st.day===j.day?' class="here"':allowed(st.day)?'':' class="locked"')+'><button data-jump="day-'+st.day+'"><b>'+st.day+'</b><span>'+esc(st.name)+'<small>'+esc(st.tool)+'</small></span>'+(st.day===j.day?'<em>오늘</em>':'')+'</button></li>').join('');
+  html+=j.stages.filter(st=>Math.ceil(st.day/4)===c+1).map(st=>'<li'+(st.day===j.day?' class="here"':allowed(st.day)?'':' class="locked"')+'><div class="j-item"><b>'+st.day+'</b><span>'+esc(st.name)+'<small>'+esc(st.tool)+'</small></span>'+(st.day===j.day?'<em>오늘</em>':'')+'</div></li>').join('');
   html+='</ol></section>';
  });
  return html+'</div>';

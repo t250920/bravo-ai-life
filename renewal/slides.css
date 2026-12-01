@@ -190,14 +190,13 @@ button:disabled{opacity:.35;cursor:default}
 .j-course h2{font-size:21px;letter-spacing:-.4px;margin-bottom:12px;display:flex;flex-direction:column;gap:2px}
 .j-course h2 small{font-size:13.5px;color:var(--mute);font-weight:700;letter-spacing:.2px}
 .j-course ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-.j-course button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:17.5px;font-weight:700;line-height:1.35}
-.j-course button:hover{border-color:var(--accent)}
+.j-course .j-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:17.5px;font-weight:700;line-height:1.35}
 .j-course b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:15px}
 .j-course span{flex:1;display:flex;flex-direction:column}
 .j-course span small{font-size:13.5px;font-weight:500;color:var(--mute)}
 .j-course em{font-style:normal;font-size:13px;font-weight:800;background:var(--accent);color:#fff;border-radius:999px;padding:4px 10px}
 .j-course.now{background:#fff;border-color:var(--top);box-shadow:0 0 0 2px var(--top) inset}
-.j-course .here button{border-color:var(--accent);background:var(--accent-soft)}
+.j-course .here .j-item{border-color:var(--accent);background:var(--accent-soft)}
 .j-course .here b{background:var(--accent);color:#fff}
 .kind-journey{justify-content:center}
 
@@ -314,8 +313,8 @@ button:disabled{opacity:.4;box-shadow:none!important;transform:none!important}
 .downloads a{border:1px solid var(--accent-line);box-shadow:var(--btn-shadow);border-radius:12px;font-weight:600}
 .downloads a:hover{background:var(--accent-soft);border-color:#b9b2a5;box-shadow:var(--btn-lift);transform:translateY(-1px)}
 .gif-toggle,.dialog-head button{border-radius:10px}
-.ch-start button,.ch-outline button,.j-course button,#tocLessons button,.toc-list button,.cover-editions a{box-shadow:var(--btn-shadow)}
-.j-course button:hover,#tocLessons button:hover:not(:disabled):not(.active),.toc-list button:hover,.cover-editions a:hover{box-shadow:var(--btn-lift)}
+.ch-start button,.ch-outline button,#tocLessons button,.toc-list button,.cover-editions a{box-shadow:var(--btn-shadow)}
+#tocLessons button:hover:not(:disabled):not(.active),.toc-list button:hover,.cover-editions a:hover{box-shadow:var(--btn-lift)}
 .copy{border-radius:10px;box-shadow:var(--btn-shadow)}
 .copy:hover{box-shadow:var(--btn-lift);transform:translateY(-1px)}
 .image-open{border-radius:999px;padding:7px 14px;background:#ffffffe6;border:1px solid #d4dae1;box-shadow:var(--btn-shadow);backdrop-filter:blur(4px)}
@@ -335,7 +334,7 @@ button:disabled{opacity:.4;box-shadow:none!important;transform:none!important}
   .controls button{padding:10px 24px}
   .chapter h1{font-size:40px}.ch-lead{font-size:20px}.goals,.outputs{font-size:17.5px}
   .ch-story{font-size:17px}
-  .j-course button{padding:8px 11px;font-size:16.5px}.j-course h2{font-size:19px;margin-bottom:9px}
+  .j-course .j-item{padding:8px 11px;font-size:16.5px}.j-course h2{font-size:19px;margin-bottom:9px}
   #more{bottom:80px}
 }
 
