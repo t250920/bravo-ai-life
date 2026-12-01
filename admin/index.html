@@ -81,8 +81,20 @@ main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
 .lessons button[aria-pressed=true] small{color:var(--ok)}
 .chat-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px;margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
 .chat-row label{font-weight:700}
+td.g{white-space:nowrap;font-size:15px;color:var(--ink)}
+td.g .no{color:var(--mute)}
 .chat-row button{font:inherit;font-size:16px;font-weight:700;padding:9px 16px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
 .chat-row small{grid-column:1/-1;color:var(--mute);font-size:14px}
+.chat-row .chat-qr{grid-column:1/-1;display:flex;align-items:center;gap:14px}
+.chat-row .chat-qr[hidden]{display:none}
+#chatQrImg{width:120px;height:120px;display:block}
+#chatQrImg svg,#qrBigImg svg{width:100%;height:100%;display:block}
+.chat-row .chat-qr button{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+#qrBig{border:0;border-radius:18px;padding:28px;text-align:center;max-width:94vw}
+#qrBig::backdrop{background:#0009}
+#qrBigImg{width:min(560px,80vmin);height:min(560px,80vmin);margin:0 auto}
+#qrBig p{font-size:20px;font-weight:700;margin:14px 0}
+#qrBig button{font:inherit;font-size:16px;padding:9px 18px;border-radius:10px;border:2px solid var(--line);background:#fff;cursor:pointer}
 @media (max-width:640px){.chat-row{grid-template-columns:1fr}}
 .examples{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
 .examples:empty{display:none}
@@ -192,7 +204,8 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
   <section class="card today">
    <div class="bar"><h2>수업 열기</h2><select id="roomPick" aria-label="수업을 열 반 고르기"></select><span class="count" id="roomNote"></span></div>
    <div class="lessons" id="lessons"></div>
-   <form class="chat-row" id="chatForm" hidden autocomplete="off"><label for="chatLink">이 반 오픈채팅방</label><input type="text" id="chatLink" placeholder="https://open.kakao.com/o/…" spellcheck="false"><button type="submit" id="chatSave">저장</button><small id="chatNote">저장하면 이 반 학생의 시작 화면에 ‘우리 반 오픈채팅방 들어가기’가 보입니다. 비우고 저장하면 사라집니다.</small></form>
+   <form class="chat-row" id="chatForm" hidden autocomplete="off"><label for="chatLink">이 반 오픈채팅방</label><input type="text" id="chatLink" placeholder="https://open.kakao.com/o/…" spellcheck="false"><button type="submit" id="chatSave">저장</button><small id="chatNote">저장하면 이 반 학생의 시작 화면에 ‘우리 반 오픈채팅방 · QR’이 보입니다. 비우고 저장하면 사라집니다.</small><div class="chat-qr" id="chatQr" hidden><span id="chatQrImg"></span><button type="button" id="chatBig">QR 크게 보기</button></div></form>
+   <dialog id="qrBig" aria-label="오픈채팅방 QR"><div id="qrBigImg"></div><p>휴대폰 카메라로 QR을 비추면 우리 반 오픈채팅방이 열립니다.</p><button type="button" id="qrBigClose">닫기</button></dialog>
    <details class="examples" id="examples"></details>
    <details class="examples browse" id="browse"><summary>교재 미리보기 <small>열지 않고 보기 · 학생 화면은 그대로입니다</small></summary><div id="browseRows"></div></details>
    <p class="hint" style="margin-top:12px">반을 고르고 오늘 수업할 차시를 누르면 그 반 학생에게 열립니다. 다시 누르면 닫힙니다. 학생은 아래 명단에서 열어 준 과목 가운데, 여기서 연 차시만 봅니다. 학생 화면에는 1분 안에, 학생이 ☰ 목차나 ‘다시 확인하기’를 누르면 바로 반영됩니다. ‘교재 미리보기’로 보는 것은 아무 반에도 열리지 않습니다.</p>
@@ -219,7 +232,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
   </section>
   <section class="card">
    <div class="bar"><h2>명단</h2><span class="count" id="count"></span><select id="groupPick" aria-label="반 고르기"></select><input type="text" id="find" placeholder="이름·번호로 찾기" aria-label="명단에서 찾기"><button class="quiet danger" id="dropGroup" hidden>이 반 모두 지우기</button><button class="quiet" id="reload">새로 고침</button></div>
-   <div class="scroll"><table><thead><tr><th>이름</th><th>뒷자리</th><th class="c" data-head="1"></th><th class="c" data-head="2"></th><th class="c" data-head="3"></th><th>반</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+   <div class="scroll"><table><thead><tr><th>이름</th><th>뒷자리</th><th class="c" data-head="1"></th><th class="c" data-head="2"></th><th class="c" data-head="3"></th><th>반</th><th title="개인정보 수집·이용 동의">동의</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
    <p class="hint" style="margin-top:12px">새로 넣은 학생은 그 반에 이미 연 차시를 바로 봅니다. 반(개강일)을 고르면 그 반 학생만 보입니다. 수업이 끝나고 3개월이 지나면 반을 고른 뒤 ‘이 반 모두 지우기’를 눌러 주세요. 과목 칸을 누르면 바로 저장됩니다. 학생 화면에는 몇 분 안에, 학생이 화면을 새로 고치면 바로 반영됩니다. 맨 윗줄의 칸은 지금 보이는 학생 모두에게 적용합니다.</p>
   </section>
  </div>
@@ -251,7 +264,12 @@ async function firebaseStore(){
   signIn(){const p=new au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return au.signInWithPopup(auth,p);},
   signOut:()=>au.signOut(auth),
   isTeacher:async email=>(await fs.getDoc(fs.doc(db,'admins',email))).exists(),
-  list:async()=>(await fs.getDocs(fs.collection(db,'roster'))).docs.map(d=>{const v=d.data();return {key:d.id,subjects:[],...v,group:v.group??v.memo??''};}),
+  // access/{key}.agreedAt: when the student agreed to the privacy notice (written by the reader · 2026-12-01)
+  async list(){
+   const [ros,acc]=await Promise.all([fs.getDocs(fs.collection(db,'roster')),fs.getDocs(fs.collection(db,'access'))]);
+   const agreed=new Map(acc.docs.map(d=>[d.id,d.data().agreedAt||null]));
+   return ros.docs.map(d=>{const v=d.data();return {key:d.id,subjects:[],...v,group:v.group??v.memo??'',agreedAt:agreed.get(d.id)||null};});
+  },
   // Each student is two records that must agree: roster/{key} for the teacher, access/{key} for the reader.
   // A renamed student is the old pair deleted and the new pair written in one batch.
   async save(list,gone=[]){
@@ -259,7 +277,8 @@ async function firebaseStore(){
    for(const key of gone)steps.push(b=>{b.delete(fs.doc(db,'roster',key));b.delete(fs.doc(db,'access',key));});
    for(const s of list)steps.push(b=>{
     b.set(fs.doc(db,'roster',s.key),{name:s.name,last4:s.last4,subjects:s.subjects,group:s.group||'',class:s.class,createdAt:s.createdAt||fs.serverTimestamp(),updatedAt:fs.serverTimestamp()});
-    b.set(fs.doc(db,'access',s.key),{subjects:s.subjects,class:s.class,updatedAt:fs.serverTimestamp()});
+    // merge: a change of courses or class keeps the student's agreement (a renamed student is a new key: it carries the old one over)
+    b.set(fs.doc(db,'access',s.key),{subjects:s.subjects,class:s.class,...(s.agreedAt?{agreedAt:s.agreedAt}:{}),updatedAt:fs.serverTimestamp()},{merge:true});
    });
    for(let i=0;i<steps.length;i+=200){const b=fs.writeBatch(db);steps.slice(i,i+200).forEach(f=>f(b));await b.commit();}   // 2 writes a step, 500 a batch
    for(const s of list)s.createdAt=s.createdAt||fs.Timestamp.now();
@@ -341,6 +360,8 @@ async function settle(){
  const late=students.filter(s=>s.class!==roomKeys.get(s.group||''));
  if(late.length)try{await save(late);}catch(e){console.error(e);}   // tried again the next time the roster is read; any later save of a student carries the key too
 }
+// When the student agreed to the privacy notice (access/{key}.agreedAt · 2026-12-01): the date, or – before the first sign-in.
+const agreedCell=s=>{const a=s.agreedAt,d=a&&(typeof a.toDate==='function'?a.toDate():new Date(a));return '<td class="g">'+(d&&!isNaN(d)?(d.getMonth()+1)+'/'+d.getDate():'<span class="no">–</span>')+'</td>';};
 const courseBoxes=(id,checked)=>COURSES.map(c=>'<label><input type="checkbox" value="'+c.id+'"'+(checked.includes(c.id)?' checked':'')+'>'+c.id+'과목</label>').join('');
 const picked=id=>$$('#'+id+' input:checked').map(i=>Number(i.value));
 const NONE='(none)';   // the choice 'no class given'
@@ -421,6 +442,7 @@ function drawRooms(){
  if(!g){$('#roomNote').textContent='';$('#lessons').innerHTML='<p class="pick">'+(students.length?'반을 고르면 차시가 나옵니다.':'아직 학생이 없습니다. 아래에서 학생을 넣으면 반이 생깁니다.')+'</p>';return;}
  const room=rooms.get(roomKeys.get(g===NONE?'':g))||{days:[],extras:[],chat:''},days=room.days,mates=inRoom(g);
  if(document.activeElement!==$('#chatLink'))$('#chatLink').value=room.chat||'';
+ drawQr(room.chat||'');
  $('#roomNote').textContent=(days.length?'열린 차시: '+days.join(', '):'아직 연 차시가 없습니다')+(room.extras.length?' · 열린 예제 '+room.extras.length+'개':'');
  $('#lessons').innerHTML=COURSES.map(c=>'<section><h3>'+c.id+'과목<small>이 반 '+mates.length+'명 중 '+mates.filter(s=>s.subjects.includes(c.id)).length+'명에게 열린 과목</small></h3><div class="days">'
   +[1,2,3,4].map(i=>(c.id-1)*4+i).map(d=>'<button data-day="'+d+'" aria-pressed="'+days.includes(d)+'">'+d+'차시<small>'+(days.includes(d)?'열림':'닫힘')+'</small></button>').join('')+'</div></section>').join('');
@@ -443,6 +465,18 @@ async function setExample(ex){
 }
 // The class's open-chat link (2026-12-01 user: “반별로”): only https://open.kakao.com/o/… is kept; empty removes it.
 const CHAT=/^https:\/\/open\.kakao\.com\/o\/[A-Za-z0-9]{4,40}$/;
+// A QR code for a link, drawn as SVG by qrcode-generator (MIT · loaded from cdnjs only when a QR is shown · 2026-12-01).
+// Resolves '' when the library cannot be loaded (no network): the page then shows the link alone.
+let qrLib=null;
+function qrSvg(text){
+ qrLib=qrLib||new Promise(done=>{if(window.qrcode)return done(true);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.integrity='sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1';s.crossOrigin='anonymous';s.onload=()=>done(!!window.qrcode);s.onerror=()=>{qrLib=null;done(false);};document.head.append(s);});
+ return qrLib.then(ok=>{if(!ok)return '';const q=window.qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:8,margin:2,scalable:true});});
+}
+let qrShown='';
+function drawQr(link){
+ $('#chatQr').hidden=!link;if(link===qrShown)return;qrShown=link;$('#chatQrImg').innerHTML='';
+ if(link)qrSvg(link).then(svg=>{if(qrShown===link)$('#chatQrImg').innerHTML=svg;});
+}
 async function setChat(value){
  const g=$('#roomPick').value;if(!g)return;
  const link=String(value||'').trim().replace(/[?#].*$/,'');
@@ -477,14 +511,14 @@ function draw(){
   const all=rows.length>0&&rows.every(s=>s.subjects.includes(c.id));
   $('th[data-head="'+c.id+'"]').innerHTML='<label title="보이는 학생 모두에게 적용"><span>'+c.id+'과목</span><small>'+esc(c.days)+'</small><input type="checkbox" data-all="'+c.id+'"'+(all?' checked':'')+(rows.length?'':' disabled')+' aria-label="보이는 학생 모두 '+c.id+'과목"></label>';
  }
- if(!rows.length){$('#rows').innerHTML='<tr><td colspan="7" class="empty">'+(students.length?'찾는 학생이 없습니다.':'아직 학생이 없습니다. 위에서 학생을 넣어 주세요.')+'</td></tr>';return;}
+ if(!rows.length){$('#rows').innerHTML='<tr><td colspan="8" class="empty">'+(students.length?'찾는 학생이 없습니다.':'아직 학생이 없습니다. 위에서 학생을 넣어 주세요.')+'</td></tr>';return;}
  $('#rows').innerHTML=rows.map(s=>s.key===editing
   ?'<tr class="editing" data-key="'+s.key+'"><td class="n"><input type="text" data-f="name" maxlength="30" value="'+esc(s.name)+'" aria-label="이름"></td><td class="d"><input type="text" data-f="last4" inputmode="numeric" maxlength="13" value="'+esc(s.last4)+'" aria-label="뒷자리 네 개"></td>'
    +COURSES.map(c=>'<td class="c">'+(s.subjects.includes(c.id)?'✓':'')+'</td>').join('')
-   +'<td class="m"><input type="text" data-f="group" maxlength="40" value="'+esc(s.group)+'" aria-label="반"></td><td class="a"><button class="primary" data-do="save">저장</button><button class="quiet" data-do="cancel">취소</button></td></tr>'
+   +'<td class="m"><input type="text" data-f="group" maxlength="40" value="'+esc(s.group)+'" aria-label="반"></td>'+agreedCell(s)+'<td class="a"><button class="primary" data-do="save">저장</button><button class="quiet" data-do="cancel">취소</button></td></tr>'
   :'<tr data-key="'+s.key+'"'+(s.subjects.length?'':' class="none"')+'><td class="n">'+esc(s.name)+'</td><td class="d">'+esc(s.last4)+'</td>'
    +COURSES.map(c=>'<td class="c"><input type="checkbox" data-course="'+c.id+'"'+(s.subjects.includes(c.id)?' checked':'')+' aria-label="'+esc(s.name)+' '+c.id+'과목"></td>').join('')
-   +'<td class="m">'+esc(s.group)+'</td><td class="a"><button class="quiet" data-do="edit">수정</button><button class="quiet danger" data-do="remove">삭제</button></td></tr>').join('');
+   +'<td class="m">'+esc(s.group)+'</td>'+agreedCell(s)+'<td class="a"><button class="quiet" data-do="edit">수정</button><button class="quiet danger" data-do="remove">삭제</button></td></tr>').join('');
 }
 async function setCourse(key,course,on){
  const s=byKey(key),before=[...s.subjects];
@@ -566,6 +600,8 @@ $('#find').oninput=()=>{editing=null;draw();};
 $('#groupPick').onchange=()=>{editing=null;draw();};
 $('#roomPick').onchange=()=>{$('#chatLink').value='';drawRooms();};
 $('#chatForm').onsubmit=e=>{e.preventDefault();setChat($('#chatLink').value);};
+$('#chatBig').onclick=()=>{$('#qrBigImg').innerHTML=$('#chatQrImg').innerHTML;$('#qrBig').showModal();};
+$('#qrBigClose').onclick=()=>$('#qrBig').close();
 $('#lessons').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(b)setDay(Number(b.dataset.day));});
 $('#examples').addEventListener('click',e=>{const b=e.target.closest('button[data-ex]');if(b)setExample(b.dataset.ex);const l=e.target.closest('button[data-look]');if(l)preview(l.dataset.look);});
 // ---------------------------------------------------------------- example preview: the slides as the textbook shows them
