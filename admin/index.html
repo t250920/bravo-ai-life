@@ -204,7 +204,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
   <section class="card today">
    <div class="bar"><h2>수업 열기</h2><select id="roomPick" aria-label="수업을 열 반 고르기"></select><span class="count" id="roomNote"></span></div>
    <div class="lessons" id="lessons"></div>
-   <form class="chat-row" id="chatForm" hidden autocomplete="off"><label for="chatLink">이 반 오픈채팅방</label><input type="text" id="chatLink" placeholder="https://open.kakao.com/o/…" spellcheck="false"><button type="submit" id="chatSave">저장</button><small id="chatNote">저장하면 이 반 학생의 시작 화면에 ‘우리 반 오픈채팅방 · QR’이 보입니다. 비우고 저장하면 사라집니다.</small><div class="chat-qr" id="chatQr" hidden><span id="chatQrImg"></span><button type="button" id="chatBig">QR 크게 보기</button></div></form>
+   <form class="chat-row" id="chatForm" hidden autocomplete="off"><label for="chatLink">이 반 오픈채팅방</label><input type="text" id="chatLink" placeholder="https://open.kakao.com/o/…" spellcheck="false"><button type="submit" id="chatSave">저장</button><small id="chatNote">저장하면 이 반 학생의 1차시 2번째 장에 오픈채팅방 QR이 보입니다. 비우고 저장하면 사라집니다.</small><div class="chat-qr" id="chatQr" hidden><span id="chatQrImg"></span><button type="button" id="chatBig">QR 크게 보기</button></div></form>
    <dialog id="qrBig" aria-label="오픈채팅방 QR"><div id="qrBigImg"></div><p>휴대폰 카메라로 QR을 비추면 우리 반 오픈채팅방이 열립니다.</p><button type="button" id="qrBigClose">닫기</button></dialog>
    <details class="examples" id="examples"></details>
    <details class="examples browse" id="browse"><summary>교재 미리보기 <small>열지 않고 보기 · 학생 화면은 그대로입니다</small></summary><div id="browseRows"></div></details>
