@@ -72,7 +72,7 @@ function cover(){
  let html='<article class="slide cover"><span class="label">BRAVO AI LIFE</span><h1>한 장씩 보고,<br>그대로 따라 하세요.</h1><p class="cover-story">'+(E?esc(E.cover):'12번의 수업이 하나의 사업으로 이어집니다. 가상 러닝화 브랜드 <b>PACE 01</b>의 사업계획부터 광고, 고객 응대, 웹페이지까지 직접 만듭니다.')+'</p><div class="cover-actions">'+(first?'<button class="primary start" id="startButton">'+first.day+'차시 시작 →</button>':(who&&who.subjects.length?'<p class="cover-none">아직 열린 수업이 없습니다. 수업하는 날 선생님이 엽니다.</p><button class="resume" id="coverRetry">다시 확인하기</button>':'<p class="cover-none">아직 열린 수업이 없습니다. 선생님께 말씀해 주세요.</p>'));
  if(last&&last.number>1)html+='<button class="resume" id="resumeButton">이어서 보기 · '+last.day+'차시 '+last.number+'번째 장</button>';
  html+='</div>';
- if(who)html+='<p class="cover-who"><span><b>'+esc(who.name)+'</b> 님'+(who.subjects.length?' · 열린 과목 Bravo AI Life '+who.subjects.join(' · '):'')+'</span><button id="signOut">다른 이름으로 들어가기</button></p>';
+ if(who)html+='<p class="cover-who"><span><b>'+esc(who.name)+'</b> 님'+(who.subjects.length?' · 열린 과목 Bravo AI Life '+who.subjects.join(' · '):'')+'</span></p>';   // signing out is the top bar’s ‘로그아웃’ (2026-12-01 user: drop the button here)
  // 2026-11-29 (user: the first page has too much text): only the title, the one-line story, the start button and who is signed in.
  // The same lessons on another subject: one line of links, the current edition marked.
  if(EDITIONS.length>1)html+='<nav class="cover-editions" aria-label="주제 고르기"><b>주제 고르기</b>'+EDITIONS.map(x=>(x.key===(E?E.key:'pace')?'<span class="here">':'<a href="'+esc(x.href)+'">')+esc(x.name)+'<small>'+esc(x.scope)+'</small>'+(x.key===(E?E.key:'pace')?'</span>':'</a>')).join('')+'</nav>';
@@ -81,7 +81,6 @@ function cover(){
  $('#location').textContent='한 장씩 따라 하는 AI 수업';$('#counter').textContent='여기서 시작하세요';$('#nextHint').textContent=first?first.day+'차시 · '+first.title:'';
  $('#prev').disabled=true;$('#next').disabled=!first;$('#next').textContent='수업 시작 →';$('#progress').style.width='0%';document.title='Bravo AI Life · 한 장씩 따라 하기'+(E?' · '+E.name:'');
  if(first)$('#startButton').onclick=()=>go(first.id);
- if($('#signOut'))$('#signOut').onclick=()=>A.signOut();
  if($('#coverRetry'))$('#coverRetry').onclick=async()=>{
   const b=$('#coverRetry');b.disabled=true;b.textContent='확인하고 있습니다';
   await A.refresh();
