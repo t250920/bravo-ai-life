@@ -111,6 +111,8 @@ td.g .no{color:var(--mute)}
 .ex-item{display:inline-flex;align-items:stretch}
 .ex-item button[data-ex]{border-radius:9px 0 0 9px}
 .ex-row .ex-look{border-left:0;border-radius:0 9px 9px 0;padding:7px 9px;font-size:13px;color:var(--accent)}
+/* the teacher's whole-textbook view (2026-12-02) */
+.teach-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:14px 0 4px}.teach-row small{color:var(--muted,#666);flex:1 1 260px}
 /* preview of one example (2026-11-29, user: “예제들 관리자에서 미리보기 있었으면 좋겠어”) */
 #exPreview{max-width:min(880px,94vw);width:100%;max-height:90vh;padding:0;overflow:hidden}
 #exPreview[open]{display:flex;flex-direction:column}
@@ -208,6 +210,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
    <dialog id="qrBig" aria-label="오픈채팅방 QR"><div id="qrBigImg"></div><p>휴대폰 카메라로 QR을 비추면 우리 반 오픈채팅방이 열립니다.</p><button type="button" id="qrBigClose">닫기</button></dialog>
    <form class="chat-row" id="submitForm" hidden autocomplete="off"><label for="submitLink">이 반 제출 폴더</label><input type="text" id="submitLink" placeholder="https://drive.google.com/drive/folders/…" spellcheck="false"><button type="submit" id="submitSave">저장</button><small>Google Drive 폴더 주소를 넣으면, 추가 예제 1차시 ‘AI로 하고 싶은 것 적어 내기’에 ‘제출 폴더 열기’ 단추가 생깁니다. 그 예제를 아래에서 열어야 학생에게 보입니다. 폴더는 ‘링크가 있는 모든 사용자 · 편집자’로 공유해야 학생이 올릴 수 있습니다.</small></form>
    <details class="examples" id="examples"></details>
+   <div class="teach-row"><button type="button" class="primary" id="teachView">학생 화면으로 전체 보기</button><small>이 브라우저에서만 1~12차시와 추가 예제가 모두 열린 교재가 새 탭으로 열립니다. 학생에게는 아무것도 열리지 않습니다. 교재 위쪽 ‘관리자 보기 끝내기’로 닫습니다.</small></div>
    <details class="examples browse" id="browse"><summary>교재 미리보기 <small>열지 않고 보기 · 학생 화면은 그대로입니다</small></summary><div id="browseRows"></div></details>
    <p class="hint" style="margin-top:12px">반을 고르고 오늘 수업할 차시를 누르면 그 반 학생에게 열립니다. 다시 누르면 닫힙니다. 학생은 아래 명단에서 열어 준 과목 가운데, 여기서 연 차시만 봅니다. 학생 화면에는 1분 안에, 학생이 ☰ 목차나 ‘다시 확인하기’를 누르면 바로 반영됩니다. ‘교재 미리보기’로 보는 것은 아무 반에도 열리지 않습니다.</p>
   </section>
@@ -264,6 +267,7 @@ async function firebaseStore(){
   watch:f=>au.onAuthStateChanged(auth,u=>f(u?{email:u.email||'',name:u.displayName||''}:null)),
   signIn(){const p=new au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return au.signInWithPopup(auth,p);},
   signOut:()=>au.signOut(auth),
+  token:()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('다시 로그인해 주세요')),
   isTeacher:async email=>(await fs.getDoc(fs.doc(db,'admins',email))).exists(),
   // access/{key}.agreedAt: when the student agreed to the privacy notice (written by the reader · 2026-12-01)
   async list(){
@@ -669,6 +673,16 @@ function drawBrowse(){
   +EXAMPLES.filter(x=>x.day===d).map(x=>'<button data-look="'+x.id+'">예제 · '+esc(x.name)+'</button>').join('')+'</div></div>').join('');
 }
 drawBrowse();
+// The whole textbook as a student sees it, everything open, in this browser only (2026-12-02 · access.js checks admins/{e-mail} with the token).
+$('#teachView').onclick=async()=>{
+ const w=window.open('about:blank','_blank');
+ try{
+  const token=store.token?await store.token():'demo';
+  localStorage.setItem('bravo-teacher-view',JSON.stringify({email:me.email,token,at:Date.now()}));
+  const to=new URL('../renewal/index.html#start',location.href).href;
+  if(w)w.location.href=to;else location.href=to;
+ }catch(e){if(w)w.close();toast(e.message||'열지 못했습니다');}
+};
 $('#browse').addEventListener('click',e=>{const b=e.target.closest('button[data-look-day]');if(b)previewDay(Number(b.dataset.lookDay));const l=e.target.closest('button[data-look]');if(l)preview(l.dataset.look);});
 $('#pvJump').onchange=()=>{pv.i=Number($('#pvJump').value)||0;drawPreview();};
 $('#pvPrev').onclick=()=>{if(pv.i>0){pv.i--;drawPreview();}};
