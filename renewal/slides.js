@@ -48,6 +48,16 @@ function copyBox(text,i,label,kind){
 function checklist(items){
  return '<ul class="checks">'+items.map(c=>'<li><label><input type="checkbox"><span>'+esc(c)+'</span></label></li>').join('')+'</ul>';
 }
+// ‘Look here’ boxes over a result picture, numbered with the bullets under the title (looks.py · 2026-12-02).
+// Shown in the teacher's view only until the user approves them for students (s.looksFor 'all').
+const showLooks=s=>!!(s&&s.looks&&s.looks.length&&(s.looksFor==='all'||A.state.teacher));
+const lookNos=s=>showLooks(s)?new Set(s.looks.map(b=>b[4])):new Set();
+function placeLooks(img,layer,s){
+ if(!img||!layer)return;
+ if(!showLooks(s)||!img.naturalWidth){layer.innerHTML='';layer.hidden=true;return;}
+ layer.hidden=false;layer.style.cssText='left:'+img.offsetLeft+'px;top:'+img.offsetTop+'px;width:'+img.offsetWidth+'px;height:'+img.offsetHeight+'px';
+ layer.innerHTML=s.looks.map(([x0,y0,x1,y1,n])=>{return '<span class="look" style="left:'+x0*100+'%;top:'+y0*100+'%;width:'+(x1-x0)*100+'%;height:'+(y1-y0)*100+'%">'+'<b>'+n+'</b>'+'</span>';}).join('');
+}
 function figure(s){
  if(!s.media)return '';
  let inner,style='';
@@ -57,7 +67,7 @@ function figure(s){
    const w=s.mediaW,cap=Math.min(w>1300?1240:1040,Math.round(w*(w<400?2.2:w<800?1.5:1.3)));
    style=' style="--mw:'+cap+'px;aspect-ratio:'+w+'/'+s.mediaH+'"';
   }
-  inner='<img id="slideImage" src="'+esc(s.media)+'" alt="'+esc(s.alt||s.title)+'"'+style+'><button class="image-open'+(s.zoomAt?' '+esc(s.zoomAt):'')+'" id="zoomButton">⛶ 크게 보기</button>';
+  inner='<img id="slideImage" src="'+esc(s.media)+'" alt="'+esc(s.alt||s.title)+'"'+style+'><button class="image-open'+(s.zoomAt?' '+esc(s.zoomAt):'')+'" id="zoomButton">⛶ 크게 보기</button>'+(showLooks(s)?'<div class="looks" id="looks" aria-hidden="true" hidden></div>':'');
  }
  let html='<figure class="visual'+(s.refImage?' reference':'')+(s.fit?' fit':'')+' '+esc(s.mediaType||'img')+'">';
  if(s.refImage)html+='<p class="ribbon">참고 화면 · 이 단계를 직접 찍은 화면이 아닙니다</p>';
@@ -124,7 +134,7 @@ function slide(s,extra){
  if(mates)head+='<span class="series">선택 실습 · '+esc(s.series)+'</span><span class="step">'+(mates.indexOf(s)+1)+' / '+mates.length+'</span>';
  head+='</p><h1>'+esc(s.title)+'</h1></header>';
  let lead='';
- if(s.text?.length)lead+=s.brief?'<ul class="instructions brief">'+s.text.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>':'<div class="instructions">'+s.text.map(p=>'<p>'+esc(p)+'</p>').join('')+'</div>';   // brief: short bullets (brief.py)
+ if(s.text?.length)lead+=s.brief?'<ul class="instructions brief">'+s.text.map((p,i)=>'<li'+(lookNos(s).has(i+1)?' class="has-look"><b class="look-no">'+(i+1)+'</b>':'>')+esc(p)+'</li>').join('')+'</ul>':'<div class="instructions">'+s.text.map(p=>'<p>'+esc(p)+'</p>').join('')+'</div>';   // brief: short bullets (brief.py)
  if(s.steps?.length)lead+='<ol class="steps">'+s.steps.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol>';
  if(s.points?.length)lead+='<ul class="points">'+s.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';
  if(s.journey)lead+=journeyMap(s.journey);
@@ -155,8 +165,12 @@ function slide(s,extra){
  });
  const img=$('#slideImage');
  if(img){
-  const zoom=()=>{const d=$('#zoom'),z=d.querySelector('img');z.src=img.src;z.alt=s.alt||s.title;d.showModal();};
-  $('#zoomButton').onclick=zoom;img.onclick=zoom;img.onload=more;
+  const zoom=()=>{const d=$('#zoom'),z=d.querySelector('img'),zl=$('#zoomLooks');z.src=img.src;z.alt=s.alt||s.title;d.showModal();
+   if(zl){const go=()=>placeLooks(z,zl,showLooks(s)&&z.src===img.src?s:null);if(z.complete)requestAnimationFrame(go);z.onload=go;}};
+  $('#zoomButton').onclick=zoom;img.onclick=zoom;
+  const fit=()=>placeLooks(img,$('#looks'),s);img.onload=()=>{more();fit();};
+  if($('#looks')&&window.ResizeObserver){if(window.__lookRO)window.__lookRO.disconnect();window.__lookRO=new ResizeObserver(fit);window.__lookRO.observe(img);}
+  window.onresize=()=>{fit();const z=$('#zoom');if(z&&z.open)placeLooks(z.querySelector('img'),$('#zoomLooks'),s);};
  }
  if($('#gifToggle'))$('#gifToggle').onclick=()=>{
   const b=$('#gifToggle'),play=b.getAttribute('aria-pressed')!=='true';

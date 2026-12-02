@@ -239,6 +239,15 @@ dialog::backdrop{background:#111417b8}
 #zoom{width:96vw;max-width:none;height:94dvh;max-height:94dvh}
 #zoom .zoom-body{height:calc(100% - 66px);overflow:auto;background:#eef0f1;border-radius:10px;display:flex;align-items:flex-start;justify-content:center}
 #zoom img{max-width:none;min-width:70%;height:auto}
+/* ‘look here’ boxes (looks.py · 2026-12-02): yellow highlighter, numbered like the bullets; orange frames stay for ‘click here’ */
+#zoom .zoom-body{position:relative}
+.looks{position:absolute;pointer-events:none;z-index:2}
+.look{position:absolute;box-sizing:border-box;background:rgba(255,213,0,.18);border:3px solid #f5b800;border-radius:6px;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.look b{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:#1f3f8f;color:#fff;font:700 15px/26px var(--sans,inherit);text-align:center;box-shadow:0 0 0 2px #fff}
+.instructions.brief li.has-look{padding-left:34px}
+.instructions.brief li.has-look::before{display:none}
+.look-no{position:absolute;left:0;top:.18em;width:24px;height:24px;border-radius:50%;background:#1f3f8f;color:#fff;font-size:14px;line-height:24px;text-align:center;font-weight:700}
+
 #toast{position:fixed;left:50%;bottom:98px;transform:translateX(-50%);background:#22272b;color:#fff;border-radius:10px;padding:13px 24px;z-index:100;font-size:17px;font-weight:600;max-width:92vw;text-align:center}
 #toast:empty{display:none}
 noscript{display:block;padding:24px;font-size:18px}
