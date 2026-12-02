@@ -12,6 +12,11 @@ const C=window.BRAVO_ACCESS_CONFIG||{};
 const ON=!!C.projectId&&/^https?:$/.test(location.protocol);
 const BASE='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(C.projectId||'')+'/databases/(default)/documents/';
 const STORE='bravo-access',OPEN='bravo-access-open',COOKIE='bravo_in';
+// The teacher's view (2026-12-02 user: “관리자가 똑같이 볼수있는 화면 · 전부다 열린상태로 · 사용자는 열린거만”): the admin page leaves
+// the signed-in teacher's e-mail and Google ID token here and opens the reader; the reader asks admins/{e-mail} with that token
+// (the rules let a signed-in user read only the record of their own e-mail) and, when it exists, shows everything in this
+// browser for twelve hours or until ‘관리자 보기 끝내기’. Students never have a token: their view is unchanged.
+const TEACH='bravo-teacher-view';
 // RECHECK: ask again about a minute after the last answer while the page is in front, so a lesson or an example the
 // teacher opens shows up without reloading (2026-11-29, user: “새로고침 안해도 나오게”). Three small reads a time.
 const HOUR=3600e3,VISIT=12*HOUR,RECHECK=50e3;
@@ -70,9 +75,9 @@ function session(){
 // student's class (null: the record names no class, so every lesson of an open course is open), `extras` the extra
 // examples opened for the class (2026-11-29 · null the same way: every example of an open lesson shows)
 // `chat`: the class's open-chat link the teacher set on the admin page ('' none · 2026-12-01 user: “반별로”)
-const S={status:'off',name:'',subjects:[],days:null,extras:null,chat:'',submit:'',note:''};
+const S={status:'off',name:'',subjects:[],days:null,extras:null,chat:'',submit:'',note:'',teacher:false};
 const listeners=[];let told='',last=0,busy=null;
-const stamp=()=>JSON.stringify([S.status,S.name,S.subjects,S.days,S.extras,S.chat,S.submit,S.note]);
+const stamp=()=>JSON.stringify([S.status,S.name,S.subjects,S.days,S.extras,S.chat,S.submit,S.note,S.teacher]);
 function tell(){const now=stamp();if(now===told)return;told=now;listeners.forEach(f=>{try{f(S);}catch(e){console.error(e);}});}
 
 // One record: its fields, null when there is none, an exception when the roster gave no usable answer.
@@ -112,7 +117,21 @@ const chatOf=f=>{const v=f&&f.chat&&f.chat.stringValue;return CHAT.test(v||'')?v
 const DRIVE=/^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]{10,80}$/;
 const submitOf=f=>{const v=f&&f.submit&&f.submit.stringValue;return DRIVE.test(v||'')?v:'';};
 
+const teacherOn=()=>{const t=read(TEACH);return !!(t&&t.ok===true&&t.until>Date.now());};
+async function checkTeacher(){
+ const t=read(TEACH);
+ if(!t||t.ok||!t.token||!t.email)return;
+ write(TEACH,null);   // a token is tried once
+ if(Date.now()-(t.at||0)>HOUR)return;
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),6000);
+ try{
+  const r=await fetch(BASE+'admins/'+encodeURIComponent(t.email),{cache:'no-store',signal:stop.signal,headers:{Authorization:'Bearer '+t.token}});
+  if(r.ok)write(TEACH,{ok:true,email:t.email,until:Date.now()+VISIT});
+ }catch(e){}finally{clearTimeout(timer);}
+}
+function endTeacher(){write(TEACH,null);S.teacher=false;settle(!!(read(OPEN)||{}).open,session());}
 function settle(open,s){
+ S.teacher=teacherOn();if(S.teacher)open=true;
  S.status=open?'open':s?'in':'out';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';
  if(S.status!=='out')S.note='';
  tell();
@@ -169,8 +188,9 @@ function signOut(){write(STORE,null);setCookie(false);S.note='';settle(S.status=
 function start(){
  if(!ON)return;
  const s=session(),o=read(OPEN);
- S.status=o&&o.open?'open':s?'in':o?'out':'checking';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';told=stamp();
- refresh();
+ S.teacher=teacherOn();
+ S.status=o&&o.open||S.teacher?'open':s?'in':o?'out':'checking';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';told=stamp();
+ if(read(TEACH))checkTeacher().then(()=>{busy=null;return refresh();});else refresh();
  const again=()=>{if(document.visibilityState==='visible'&&Date.now()-last>RECHECK)refresh();};
  document.addEventListener('visibilitychange',again);setInterval(again,15e3);
 }
@@ -180,5 +200,5 @@ const allows=day=>!why(day);
 // An extra example shows when its lesson is open and the teacher has opened the example for the class.
 const exampleOpen=(id,day)=>allows(day)&&(S.status!=='in'||S.extras===null||S.extras.includes(id));
 
-window.BRAVO_ACCESS={on:ON,config:C,courses:COURSES,state:S,allows,why,exampleOpen,start,refresh,signIn,signOut,keyOf,classOf,sha256,normName,normDigits,subscribe:f=>{listeners.push(f);}};
+window.BRAVO_ACCESS={on:ON,config:C,courses:COURSES,state:S,allows,why,exampleOpen,start,refresh,signIn,signOut,endTeacher,keyOf,classOf,sha256,normName,normDigits,subscribe:f=>{listeners.push(f);}};
 })();

@@ -297,7 +297,9 @@ function exampleClosed(s){
 }
 
 function render(){
- document.body.classList.toggle('signed-in',A.state.status==='in');   // the top-bar ‘로그아웃’ shows only for a signed-in student (2026-12-01 user)
+ document.body.classList.toggle('signed-in',A.state.status==='in');
+ document.body.classList.toggle('teacher-view',!!A.state.teacher);   // the admin page's ‘학생 화면으로 전체 보기’ (2026-12-02)
+ if($('#signOutTop'))$('#signOutTop').innerHTML=A.state.teacher?'↩ <span>관리자 보기 끝내기</span>':'↩ <span>로그아웃</span>';   // the top-bar ‘로그아웃’ shows only for a signed-in student (2026-12-01 user)
  if(gated()){gateScreen();return;}
  document.body.classList.remove('gated');
  let id=decodeURIComponent(location.hash.slice(1)||'start');
@@ -387,7 +389,7 @@ $('#tocButton').onclick=()=>{tocDay=current&&allowed(current.day)?current.day:(f
 $$('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
 $('#prev').onclick=prev;$('#next').onclick=next;
-if($('#signOutTop'))$('#signOutTop').onclick=()=>{if(A.signOut)A.signOut();};   // academy.html·walk.html (hidden editions) keep their old shell
+if($('#signOutTop'))$('#signOutTop').onclick=()=>{if(A.state.teacher&&A.endTeacher){A.endTeacher();return;}if(A.signOut)A.signOut();};   // academy.html·walk.html (hidden editions) keep their old shell
 $('#fullButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){toast('키보드의 F11 키로 전체 화면을 열어 주세요');}};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|VIDEO|AUDIO/.test(e.target.tagName))return;
