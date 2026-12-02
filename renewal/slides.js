@@ -115,7 +115,7 @@ function journeyMap(j){
 
 function slide(s,extra){
  const run=runOf.get(s.id),ps=s.prompts||[],tp=s.template||[],split=s.layout==='split'&&s.media,mates=matesOf(s);
- const copies=[...ps,...tp];
+ const copies=[...ps,...tp,...(s.examples||[])];   // the order of the copy buttons below: requests, template, examples (2026-12-02 fix: examples copied ‘undefined’)
  let cls='slide role-'+(s.role||'action')+(s.kind?' kind-'+s.kind:'')+(s.media?'':' no-media')+(split?' split':'');
  let head='<header class="slide-head"><p class="crumb"><span class="badge">'+esc(s.phase)+'</span>';
  if(s.tool)head+='<span class="section">'+esc(s.tool)+' 기본 사용법</span>';
