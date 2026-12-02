@@ -404,6 +404,19 @@ $$('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.cl
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
 $('#prev').onclick=prev;$('#next').onclick=next;
 if($('#signOutTop'))$('#signOutTop').onclick=()=>{if(A.state.teacher&&A.endTeacher){A.endTeacher();return;}if(A.signOut)A.signOut();};   // academy.html·walk.html (hidden editions) keep their old shell
+// ChatGPT in the right half of the screen (2026-12-03 사용자: 링크 누르면 화면분할로 GPT). chatgpt.com refuses to be shown
+// inside another page, so it opens as its own window placed on the right half; one window is reused. Phones: a new tab.
+$('#gptTop').onclick=e=>{
+ if(matchMedia('(max-width:800px)').matches||!window.screen)return;
+ const W=screen.availWidth,H=screen.availHeight,L=screen.availLeft||0,T=screen.availTop||0,w=Math.round(W/2);
+ const win=window.open('','bravo-gpt','popup,width='+w+',height='+H+',left='+(L+W-w)+',top='+T);
+ if(!win)return;   // blocked: the link opens a normal tab
+ e.preventDefault();
+ let fresh=false;try{fresh=win.location.href==='about:blank';}catch(x){}   // an open ChatGPT window throws here: keep its chat, just bring it forward
+ if(fresh)win.location.href='https://chatgpt.com/';
+ try{win.focus();}catch(x){}
+ toast('ChatGPT를 오른쪽에 열었습니다 · 교재 창은 Win + ← 로 왼쪽 절반에 두세요');
+};
 $('#fullButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){toast('키보드의 F11 키로 전체 화면을 열어 주세요');}};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|VIDEO|AUDIO/.test(e.target.tagName))return;
