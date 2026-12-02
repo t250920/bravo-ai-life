@@ -404,56 +404,27 @@ $$('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.cl
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
 $('#prev').onclick=prev;$('#next').onclick=next;
 if($('#signOutTop'))$('#signOutTop').onclick=()=>{if(A.state.teacher&&A.endTeacher){A.endTeacher();return;}if(A.signOut)A.signOut();};   // academy.html·walk.html (hidden editions) keep their old shell
-// Split screen (2026-12-03 사용자: 링크 누르면 화면분할로 GPT · “gpt 오른쪽 우리화면 왼쪽” · “이화면 버튼도 마찬가지로” ·
-// “왼쪽 오른쪽 열기로 해놓으면 탭이 없어지네” → 교재만 왼쪽 창). A page can give a window a size only by making it a pop-up
-// window, and pop-ups have no tabs; Chrome also lets one click open only one window. So only the textbook goes into a
-// left-half pop-up ('bravo-left', same slide · sign-in and teacher view live in localStorage), and ChatGPT, Gemini and the
-// rest open as ordinary tabs of the student's Chrome window (one named tab per site, so Gemini does not replace the
-// ChatGPT chat), which the student snaps to the right half once with Win + →. Our own pages (the campaign page) and
-// phones open as before.
-function toolOf(url){
- let u;try{u=new URL(url,location.href);}catch(x){return null;}
- if(u.origin===location.origin)return null;
- const host=u.hostname.replace(/^www\./,''),p=host.split('.');
- const site=p[0]==='chatgpt'?'ChatGPT':p[p.length-2]==='google'&&p.length>2?p[0].replace(/^\w/,c=>c.toUpperCase()):host;
- return {u,site,name:host==='chatgpt.com'?'bravo-gpt':'bravo-'+host.replace(/\W/g,'-')};
-}
-function openTool(t){   // an ordinary tab, kept per site; a site already open keeps its page unless a particular page is asked for
- const tab=window.open('',t.name);
- if(!tab)return false;
- let fresh=false;try{fresh=tab.location.href==='about:blank';}catch(x){}
- if(fresh||t.u.pathname.length>1)tab.location.href=t.u.href;
- try{tab.focus();}catch(x){}
- return true;
-}
-function leftHalf(){const W=screen.availWidth,H=screen.availHeight,L=screen.availLeft||0,T=screen.availTop||0,w=Math.round(W/2);return {L,T,w,H};}
+// ChatGPT (and every '… 열기 ↗' tool button) on the right half of the screen (2026-12-03 사용자: 링크 누르면 화면분할로 GPT ·
+// “이화면 버튼도 마찬가지로”). chatgpt.com refuses to be shown inside another page, so the tool opens as its own window on the
+// right half, one window per site (so Gemini does not replace the ChatGPT chat); the textbook stays where it is and the student
+// puts it on the left with Win + ←. Tried the same day and dropped at the user's word (“그냥 가장처음으로 … gpt만 오른쪽”):
+// opening the textbook too in a left window (pop-up windows have no tabs, and Chrome lets one click open one window).
+// Our own pages (the campaign page) and phones open as before. In a click, window.open must come before any other window call.
 function splitOpen(url,e){
  if(matchMedia('(max-width:800px)').matches||!window.screen)return;
- const t=toolOf(url);if(!t)return;
+ let u;try{u=new URL(url,location.href);}catch(x){return;}
+ if(u.origin===location.origin)return;
+ const host=u.hostname.replace(/^www\./,''),p=host.split('.');
+ const site=p[0]==='chatgpt'?'ChatGPT':p[p.length-2]==='google'&&p.length>2?p[0].replace(/^\w/,c=>c.toUpperCase()):host;
+ const W=screen.availWidth,H=screen.availHeight,L=screen.availLeft||0,T=screen.availTop||0,w=Math.round(W/2);
+ const win=window.open('',host==='chatgpt.com'?'bravo-gpt':'bravo-'+host.replace(/\W/g,'-'),'popup,width='+(W-w)+',height='+H+',left='+(L+w)+',top='+T);
+ if(!win)return;   // blocked: the link opens a normal tab
  e.preventDefault();
- if(window.name==='bravo-left'){   // already split: the tool opens as a tab on the right, the textbook stays on the left
-  if(!openTool(t)){toast('창이 막혔습니다 · 주소창 오른쪽의 팝업 차단 표시에서 ‘항상 허용’을 골라 주세요',8000);return;}   // open first: nothing else may run before it in this click
-  toast(t.site+'는 Chrome 창의 탭으로 열었습니다 · 그 창은 Win + → 로 오른쪽 절반에 두세요',6000);return;
- }
- const g=leftHalf();
- try{sessionStorage.setItem('bravo-split-next',JSON.stringify({url:t.u.href}));}catch(x){}   // a window opened from here starts with a copy of this
- const left=window.open(location.href,'bravo-left','popup,width='+g.w+',height='+g.H+',left='+g.L+',top='+g.T);
- if(!left){if(!openTool(t))location.href=t.u.href;return;}   // pop-ups blocked: just the tab
- try{left.focus();}catch(x){}
+ let fresh=false;try{fresh=win.location.href==='about:blank';}catch(x){}   // an open site throws here: keep its page unless a particular page is asked for
+ if(fresh||u.pathname.length>1)win.location.href=u.href;
+ try{win.focus();}catch(x){}
+ toast(site+' 창을 오른쪽에 열었습니다 · 교재 창은 Win + ← 로 왼쪽 절반에 두세요',5000);
 }
-// In the left window: offer the tool that was asked for (a second click, because one click may open only one window).
-function splitNext(){
- if(window.name!=='bravo-left')return;
- let next=null;try{next=JSON.parse(sessionStorage.getItem('bravo-split-next')||'null');sessionStorage.removeItem('bravo-split-next');}catch(x){}
- const t=next&&toolOf(next.url);if(!t)return;
- let b=$('#splitBar');
- if(!b){b=document.createElement('div');b.id='splitBar';b.setAttribute('role','dialog');document.body.appendChild(b);}
- b.innerHTML='<span>교재를 왼쪽에 열었습니다.</span><button type="button" class="go">'+esc(t.site)+' 열기 →</button><button type="button" class="no" aria-label="닫기">✕</button>';
- b.hidden=false;
- b.querySelector('.go').onclick=()=>{b.hidden=true;if(openTool(t))toast(t.site+'는 Chrome 창의 탭으로 열었습니다 · 그 창은 Win + → 로 오른쪽 절반에 두세요',7000);};
- b.querySelector('.no').onclick=()=>{b.hidden=true;};
-}
-splitNext();
 $('#gptTop').onclick=e=>splitOpen('https://chatgpt.com/',e);
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.open-platform');if(a)splitOpen(a.getAttribute('href'),e);});
 $('#fullButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){toast('키보드의 F11 키로 전체 화면을 열어 주세요');}};
