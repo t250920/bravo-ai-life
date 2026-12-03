@@ -428,6 +428,7 @@ function splitOpen(url,e){
  toast(site+' 창을 오른쪽에 열었습니다 · 교재 창은 Win + ← 로 왼쪽 절반에 두세요',5000);
 }
 $('#gptTop').onclick=e=>splitOpen('https://chatgpt.com/',e);
+if($('#geminiTop'))$('#geminiTop').onclick=e=>splitOpen('https://gemini.google.com/',e);   // 2026-12-03 사용자: “gpt처럼 제미나이 버튼도 상단에”
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.open-platform');if(a)splitOpen(a.getAttribute('href'),e);});
 $('#fullButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){toast('키보드의 F11 키로 전체 화면을 열어 주세요');}};
 document.addEventListener('keydown',e=>{
