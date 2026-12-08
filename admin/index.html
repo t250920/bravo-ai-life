@@ -449,9 +449,9 @@ function drawRooms(){
  if(document.activeElement!==$('#chatLink'))$('#chatLink').value=room.chat||'';
  if(document.activeElement!==$('#submitLink'))$('#submitLink').value=room.submit||'';
  drawQr(room.chat||'');
- $('#roomNote').textContent=(days.length?'열린 차시: '+days.join(', '):'아직 연 차시가 없습니다')+(room.extras.length?' · 열린 예제 '+room.extras.length+'개':'');
+ $('#roomNote').textContent=(days.length?'열린 차시: '+[...days].sort((a,b)=>a-b).join(', ')+' · 로그인하면 마지막에 연 '+days[days.length-1]+'차시로 들어갑니다':'아직 연 차시가 없습니다')+(room.extras.length?' · 열린 예제 '+room.extras.length+'개':'');
  $('#lessons').innerHTML=COURSES.map(c=>'<section><h3>'+c.id+'과목<small>이 반 '+mates.length+'명 중 '+mates.filter(s=>s.subjects.includes(c.id)).length+'명에게 열린 과목</small></h3><div class="days">'
-  +[1,2,3,4].map(i=>(c.id-1)*4+i).map(d=>'<button data-day="'+d+'" aria-pressed="'+days.includes(d)+'">'+d+'차시<small>'+(days.includes(d)?'열림':'닫힘')+'</small></button>').join('')+'</div></section>').join('');
+  +[1,2,3,4].map(i=>(c.id-1)*4+i).map(d=>'<button data-day="'+d+'" aria-pressed="'+days.includes(d)+'">'+d+'차시<small>'+(days.includes(d)?(d===days[days.length-1]?'첫 화면':'열림'):'닫힘')+'</small></button>').join('')+'</div></section>').join('');
  // Extra examples, lesson by lesson: shown to the class when both the lesson and the example are open.
  const open=$('#examples').open;
  $('#examples').innerHTML=EXAMPLES.length?'<summary>추가 예제 열기 <small>시간이 남을 때 · 열린 예제 '+room.extras.length+'개 · 차시가 열려 있어야 학생에게 보입니다</small></summary>'
@@ -503,14 +503,15 @@ async function setSubmit(value){
  try{await store.setRoom(id,rooms.get(id));toast(name+' · 제출 폴더를 '+(link?'저장했습니다':'지웠습니다'));}
  catch(e){rooms.set(id,before);$('#submitLink').value=before.submit||'';drawRooms();fail(e);}
 }
+// days keeps the order of opening: signing in takes a student to the last one (2026-12-08).
 async function setDay(day){
  const g=$('#roomPick').value;if(!g)return;
  const id=await roomKey(g===NONE?'':g),before=rooms.get(id)||{days:[],extras:[],chat:''},on=!before.days.includes(day),name=g===NONE?'반 없음':g;
- rooms.set(id,{chat:before.chat||'',submit:before.submit||'',days:on?[...before.days,day].sort((a,b)=>a-b):before.days.filter(d=>d!==day),extras:before.extras});drawRooms();
+ rooms.set(id,{chat:before.chat||'',submit:before.submit||'',days:on?[...before.days,day]:before.days.filter(d=>d!==day),extras:before.extras});drawRooms();
  try{
   await store.setRoom(id,rooms.get(id));
   const takers=inRoom(g).filter(s=>s.subjects.includes(Math.ceil(day/4))).length;
-  toast(name+' · '+day+'차시를 '+(on?'열었습니다':'닫았습니다')+(on&&!takers?' (이 반에는 '+Math.ceil(day/4)+'과목이 열린 학생이 없습니다)':''));
+  toast(name+' · '+day+'차시를 '+(on?'열었습니다':'닫았습니다')+(on&&takers?' · 이제 로그인하면 이 차시로 들어갑니다':'')+(on&&!takers?' (이 반에는 '+Math.ceil(day/4)+'과목이 열린 학생이 없습니다)':''));
  }catch(e){rooms.set(id,before);drawRooms();fail(e);}
 }
 
