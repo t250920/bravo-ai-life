@@ -13,6 +13,8 @@ const notYet=day=>!!A.why&&A.why(day)==='day';
 // An extra example (examples.py: `ex`) shows when the teacher has opened it for the class (2026-11-29). Reference slides have no `ex`.
 const exOpen=e=>!e.ex||(A.exampleOpen?A.exampleOpen(e.ex,e.day):allowed(e.day));
 const firstOpen=()=>D.lessons.find(l=>allowed(l.day))||null;
+// Today's lesson: the one the teacher opened last for the class (2026-12-08). Without one, the first open lesson.
+const leadDay=()=>A.state.status==='in'&&A.lead?A.lead():0,todayOpen=()=>D.lessons.find(l=>l.day===leadDay())||firstOpen();
 
 // A section is a run of consecutive slides that share a name inside one lesson.
 const runs=[],runOf=new Map();
@@ -78,7 +80,7 @@ function figure(s){
 }
 
 function cover(){
- const first=firstOpen(),kept=saved(),last=kept&&allowed(kept.day)?kept:null,who=A.state.status==='in'?A.state:null;
+ const first=todayOpen(),kept=saved(),last=kept&&allowed(kept.day)?kept:null,who=A.state.status==='in'?A.state:null;
  let html='<article class="slide cover"><span class="label">BRAVO AI LIFE</span><h1>한 장씩 보고,<br>그대로 따라 하세요.</h1><p class="cover-story">'+(E?esc(E.cover):'12번의 수업이 하나의 사업으로 이어집니다. 가상 러닝화 브랜드 <b>PACE 01</b>의 사업계획부터 광고, 고객 응대, 웹페이지까지 직접 만듭니다.')+'</p><div class="cover-actions">'+(first?'<button class="primary start" id="startButton">'+first.day+'차시 시작 →</button>':(who&&who.subjects.length?'<p class="cover-none">아직 열린 수업이 없습니다. 수업하는 날 선생님이 엽니다.</p><button class="resume" id="coverRetry">다시 확인하기</button>':'<p class="cover-none">아직 열린 수업이 없습니다. 선생님께 말씀해 주세요.</p>'));
  if(last&&last.number>1)html+='<button class="resume" id="resumeButton">이어서 보기 · '+last.day+'차시 '+last.number+'번째 장</button>';
  html+='</div>';
@@ -285,7 +287,7 @@ function gateScreen(){
 }
 // A lesson of a course this student has not been given, or a lesson the teacher has not opened for the class yet.
 function lockedScreen(s){
- const c=Math.ceil(s.day/4),lesson=lessonOf(s.day),to=firstOpen(),later=D.lessons.find(l=>l.day>s.day&&allowed(l.day)),soon=notYet(s.day),what=soon?'아직 열리지 않은 수업':'열리지 않은 과목';
+ const c=Math.ceil(s.day/4),lesson=lessonOf(s.day),to=todayOpen(),later=D.lessons.find(l=>l.day>s.day&&allowed(l.day)),soon=notYet(s.day),what=soon?'아직 열리지 않은 수업':'열리지 않은 과목';
  let html='<article class="slide cover gate"><span class="label">BRAVO AI LIFE '+c+'</span><h1>'+what+'입니다</h1><p>'+s.day+'차시 ‘'+esc(lesson.title)+'’는 '
   +(soon?'수업하는 날 선생님이 엽니다. 수업이 시작되었으면 아래 ‘다시 확인하기’를 눌러 주세요.':'<b>Bravo AI Life '+c+' · '+esc(courseNames[c])+'</b> 과목의 수업입니다. 수강 중인 과목의 수업만 볼 수 있습니다.')+'</p><div class="cover-actions">';
  if(to)html+='<button class="'+(soon?'resume':'primary start')+'" id="lockedGo">'+to.day+'차시로 가기\ →</button>';
@@ -298,7 +300,7 @@ function lockedScreen(s){
   const b=$('#lockedRetry');b.disabled=true;b.textContent='확인하고 있습니다';
   await A.refresh();
   // still closed: say so (the screen may have been drawn again meanwhile, e.g. when another lesson was opened)
-  if(!allowed(s.day)){const r=$('#lockedRetry');if(r){r.disabled=false;r.textContent='다시 확인하기';}toast('아직 열리지 않았습니다.');}
+  if(!allowed(s.day)&&current===s){const r=$('#lockedRetry');if(r){r.disabled=false;r.textContent='다시 확인하기';}toast('아직 열리지 않았습니다.');}
  };
 }
 
@@ -358,7 +360,7 @@ function leaveExtra(step){
 function next(){
  if(gated())return;
  if(onChat){const n=afterChat();return go(n?n.id:'start');}
- if(!current){const first=firstOpen();if(first)go(first.id);return;}
+ if(!current){const first=todayOpen();if(first)go(first.id);return;}
  if(!allowed(current.day)){const later=D.lessons.find(l=>l.day>current.day&&allowed(l.day));return go(later?later.id:'start');}
  if(isLesson1(current)&&hasChat())return go('chat');
  const i=D.slides.indexOf(current);if(i<0&&!exOpen(current))return go(lessonOf(current.day).id);if(i<0)return leaveExtra(1);go(D.slides[i+1]?.id||'start');
@@ -401,7 +403,7 @@ function toc(){
 }
 // Opening the table of contents also asks again (at most every 10 s), so an example the teacher has just opened is listed.
 let tocAsked=0;
-$('#tocButton').onclick=()=>{tocDay=current&&allowed(current.day)?current.day:(firstOpen()||{day:1}).day;toc();$('#toc').showModal();if(Date.now()-tocAsked>10e3){tocAsked=Date.now();A.refresh();}};
+$('#tocButton').onclick=()=>{tocDay=current&&allowed(current.day)?current.day:(todayOpen()||{day:1}).day;toc();$('#toc').showModal();if(Date.now()-tocAsked>10e3){tocAsked=Date.now();A.refresh();}};
 $$('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
 $('#prev').onclick=prev;$('#next').onclick=next;
@@ -439,12 +441,26 @@ document.addEventListener('keydown',e=>{
 // The roster answered, or somebody signed in or out: draw again with what is open now.
 // An open table of contents stays open and is drawn again; a newly opened example is announced.
 let seenEx=null;
+// Straight to today's lesson, only when a student signs in (2026-12-08 user: “이름 휴대폰번호 입력하고 들어오면 · 제일 처음만”).
+// After that nothing moves the student, not even the teacher opening another lesson.
+// A student who was already taken to that lesson in this browser goes on where they left off; anyone else starts at its cover.
+const LED='bravo-led'+(E?'-'+E.key:'');let seenKey='';
+function toToday(){
+ const l=D.lessons.find(x=>x.day===leadDay());if(!l)return false;
+ const mark=A.state.key+':'+l.day,kept=saved();let was='';
+ try{was=localStorage.getItem(LED);localStorage.setItem(LED,mark);}catch(e){}
+ const id=was===mark&&kept&&kept.day===l.day?kept.id:l.id;
+ if(location.hash.slice(1)!==id)location.hash=id;   // the caller draws
+ return true;
+}
 A.subscribe(()=>{
+ const key=A.state.key||'',signedIn=!!key&&key!==seenKey;seenKey=key;
+ if(signedIn)toToday();
  const ex=A.state.extras,fresh=Array.isArray(ex)&&Array.isArray(seenEx)&&ex.some(x=>!seenEx.includes(x));seenEx=Array.isArray(ex)?[...ex]:null;
  const keep=$('#toc').open;
  $$('dialog[open]').forEach(d=>{if(!(keep&&d.id==='toc'))d.close();});
  render();if(keep)toc();
  if(fresh)toast('선생님이 예제를 열었습니다 · ☰ 목차 아래에서 볼 수 있습니다');
 });
-window.addEventListener('hashchange',render);A.start();seenEx=Array.isArray(A.state.extras)?[...A.state.extras]:null;render();
+window.addEventListener('hashchange',render);A.start();seenKey=A.state.key||'';seenEx=Array.isArray(A.state.extras)?[...A.state.extras]:null;render();
 })();

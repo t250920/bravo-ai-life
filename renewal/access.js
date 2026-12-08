@@ -75,9 +75,9 @@ function session(){
 // student's class (null: the record names no class, so every lesson of an open course is open), `extras` the extra
 // examples opened for the class (2026-11-29 · null the same way: every example of an open lesson shows)
 // `chat`: the class's open-chat link the teacher set on the admin page ('' none · 2026-12-01 user: “반별로”)
-const S={status:'off',name:'',subjects:[],days:null,extras:null,chat:'',submit:'',note:'',teacher:false};
+const S={status:'off',key:'',name:'',subjects:[],days:null,extras:null,chat:'',submit:'',note:'',teacher:false};
 const listeners=[];let told='',last=0,busy=null;
-const stamp=()=>JSON.stringify([S.status,S.name,S.subjects,S.days,S.extras,S.chat,S.submit,S.note,S.teacher]);
+const stamp=()=>JSON.stringify([S.status,S.key,S.name,S.subjects,S.days,S.extras,S.chat,S.submit,S.note,S.teacher]);
 function tell(){const now=stamp();if(now===told)return;told=now;listeners.forEach(f=>{try{f(S);}catch(e){console.error(e);}});}
 
 // One record: its fields, null when there is none, an exception when the roster gave no usable answer.
@@ -94,8 +94,9 @@ const whole=v=>v&&'integerValue' in v?Number(v.integerValue):v&&'doubleValue' in
 const numbers=v=>((v&&v.arrayValue&&v.arrayValue.values)||[]).map(whole);
 const subjectsOf=f=>[...new Set(numbers(f.subjects).filter(n=>COURSES.some(c=>c.id===n)))].sort();
 const classIn=f=>{const v=f.class&&f.class.stringValue;return /^[0-9a-f]{64}$/.test(v||'')?v:'';};
-// The lessons opened for a class. A class nobody has opened a lesson for has no record yet: nothing is open.
-const daysOf=f=>[...new Set(numbers(f&&f.days).filter(n=>Number.isInteger(n)&&n>=1&&n<=12))].sort((a,b)=>a-b);
+// The lessons opened for a class, in the order the teacher opened them: the last one is the lesson of the day, where the reader
+// takes the student (2026-12-08 user: “해당당일은 해당차시로 바로 이동”). A class nobody has opened a lesson for has no record yet: nothing is open.
+const daysOf=f=>[...new Set(numbers(f&&f.days).filter(n=>Number.isInteger(n)&&n>=1&&n<=12))];
 // The extra examples opened for a class (examples.py ids: x + 8 hex). None opened: an empty list.
 const extrasOf=f=>[...new Set(((f&&f.extras&&f.extras.arrayValue&&f.extras.arrayValue.values)||[]).map(v=>v&&v.stringValue).filter(v=>/^x[0-9a-f]{8}$/.test(v||'')))];
 const listOr=v=>Array.isArray(v)?v:null;
@@ -132,7 +133,7 @@ async function checkTeacher(){
 function endTeacher(){write(TEACH,null);S.teacher=false;settle(!!(read(OPEN)||{}).open,session());}
 function settle(open,s){
  S.teacher=teacherOn();if(S.teacher)open=true;
- S.status=open?'open':s?'in':'out';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';
+ S.status=open?'open':s?'in':'out';S.key=s?s.key:'';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';
  if(S.status!=='out')S.note='';
  tell();
 }
@@ -189,7 +190,7 @@ function start(){
  if(!ON)return;
  const s=session(),o=read(OPEN);
  S.teacher=teacherOn();
- S.status=o&&o.open||S.teacher?'open':s?'in':o?'out':'checking';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';told=stamp();
+ S.status=o&&o.open||S.teacher?'open':s?'in':o?'out':'checking';S.key=s?s.key:'';S.name=s?s.name:'';S.subjects=s?s.subjects:[];S.days=s&&Array.isArray(s.days)?s.days:null;S.extras=s&&s.klass?listOr(s.extras)||[]:null;S.chat=s&&CHAT.test(s.chat||'')?s.chat:'';S.submit=s&&DRIVE.test(s.submit||'')?s.submit:'';told=stamp();
  if(read(TEACH))checkTeacher().then(()=>{busy=null;return refresh();});else refresh();
  const again=()=>{if(document.visibilityState==='visible'&&Date.now()-last>RECHECK)refresh();};
  document.addEventListener('visibilitychange',again);setInterval(again,15e3);
@@ -197,8 +198,10 @@ function start(){
 // Why a lesson is closed: '' (it is open) · 'course' (the student was not given its course) · 'day' (the teacher has not opened it for the class yet)
 const why=day=>S.status==='off'||S.status==='open'?'':S.status!=='in'||!S.subjects.includes(Math.ceil(day/4))?'course':S.days&&!S.days.includes(day)?'day':'';
 const allows=day=>!why(day);
+// The lesson the teacher opened last for the class, among the student's own courses (0: none, or the record names no class).
+const lead=()=>(S.days||[]).filter(d=>S.subjects.includes(Math.ceil(d/4))).pop()||0;
 // An extra example shows when its lesson is open and the teacher has opened the example for the class.
 const exampleOpen=(id,day)=>allows(day)&&(S.status!=='in'||S.extras===null||S.extras.includes(id));
 
-window.BRAVO_ACCESS={on:ON,config:C,courses:COURSES,state:S,allows,why,exampleOpen,start,refresh,signIn,signOut,endTeacher,keyOf,classOf,sha256,normName,normDigits,subscribe:f=>{listeners.push(f);}};
+window.BRAVO_ACCESS={on:ON,config:C,courses:COURSES,state:S,allows,why,lead,exampleOpen,start,refresh,signIn,signOut,endTeacher,keyOf,classOf,sha256,normName,normDigits,subscribe:f=>{listeners.push(f);}};
 })();
