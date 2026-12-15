@@ -90,6 +90,10 @@ button:disabled{opacity:.35;cursor:default}
 .image-open.tr{bottom:auto;top:10px}
 .image-open.bl{right:auto;left:10px}
 .image-open.tl{bottom:auto;top:10px;right:auto;left:10px}
+.drag-field{position:relative;min-width:0;max-width:100%}
+.drag-field img{cursor:crosshair;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.drag-box{position:absolute;pointer-events:none;background:#1674e844;border:3px solid #0858cd;box-shadow:0 0 0 1px #fff,inset 0 0 0 1px #fff}
+.drag-status{width:100%;display:grid;place-items:center;min-height:3.5em;padding:.25em .6em;border-radius:10px;background:#e7f1ff;color:#123d75;font-size:clamp(17px,1.5vw,22px);line-height:1.45;font-weight:700;text-align:center;overflow-wrap:anywhere}
 .visual figcaption{align-self:stretch;font-size:13.5px;line-height:1.6;color:var(--mute);padding:0 4px}
 .visual.reference .frame{border-style:dashed;border-color:#b9bfc5}
 /* 100%: on a phone a reference picture that is also 'fit' (width:auto) ran 125px past its frame */
@@ -421,3 +425,27 @@ button:disabled{opacity:.4;box-shadow:none!important;transform:none!important}
   .tools{gap:4px}
   .tools button,#gptTop,#geminiTop{padding:7px 7px}
 }
+
+/* Keep annotated details legible and the enlarge control off the keyboard hints. */
+.visual.day05-shot.fit .frame>img{width:min(100%,var(--mw),calc(max(300px,100dvh - 428px) * var(--photo-ratio)));max-width:100%;height:auto}
+.split .day05-shot .frame{flex-direction:column;align-items:center;gap:7px}
+.split .day05-shot .image-open{position:static;align-self:flex-end}
+@media(max-width:1050px){
+ .day05-shot .frame{flex-direction:column;align-items:center;gap:7px}
+ .day05-shot .image-open{position:static;align-self:flex-end}
+}
+@media(min-width:801px){
+ body:has(.day05-shot) #more{left:auto;right:24px;transform:none}
+}
+
+/* Lesson 5: copy labels, optional routes, and room for the zoom control. */
+.lesson5 .prompt-head{gap:9px}
+.lesson5 .prompt-head .copy{display:flex;align-items:center;justify-content:center;gap:6px;width:86px;font-size:16px;font-weight:700}
+.lesson5 .prompt-head .copy:after{content:"복사"}
+.lesson5 .prompt-head .copy.done:after{content:"완료"}
+.lesson-paths{display:flex;gap:10px;flex-wrap:wrap}
+.lesson-paths button{background:white;color:var(--accent);border:1px solid var(--accent-line);padding:12px 16px;border-radius:10px;box-shadow:var(--btn-shadow);font-size:17px;font-weight:700;line-height:1.5;text-align:left}
+.lesson-paths button:hover{background:var(--accent-soft)}
+.slide.lesson5 .visual .frame:not(:has(.drag-field)){flex-direction:column;align-items:center;gap:7px}
+.slide.lesson5 .visual .frame:not(:has(.drag-field)) .image-open{position:static;align-self:flex-end}
+.slide.lesson5.split .visual.day05-shot.fit .frame>img{width:min(100%,var(--mw),calc(max(300px,100dvh - 262px) * var(--photo-ratio)))}

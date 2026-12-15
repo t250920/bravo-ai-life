@@ -2,6 +2,8 @@
 const D=window.BRAVO_DECK,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const all=[...D.slides,...D.extras],byId=new Map(all.map(s=>[s.id,s]));
+// Old links to the Space example now enter the regular lesson.
+for(const s of D.slides)if(s.formerId)byId.set(s.formerId,s);
 // A topic edition (another subject, same lessons) carries its own cover text and remembers its own place.
 const E=D.edition||null,KEY='bravo-slide'+(E?'-'+E.key:''),EDITIONS=window.BRAVO_EDITIONS||[];
 let current=null,optionalReturn=null,tocDay=1;
@@ -60,6 +62,52 @@ function placeLooks(img,layer,s){
  layer.hidden=false;layer.style.cssText='left:'+img.offsetLeft+'px;top:'+img.offsetTop+'px;width:'+img.offsetWidth+'px;height:'+img.offsetHeight+'px';
  layer.innerHTML=s.looks.map(([x0,y0,x1,y1,n])=>{return '<span class="look" style="left:'+x0*100+'%;top:'+y0*100+'%;width:'+(x1-x0)*100+'%;height:'+(y1-y0)*100+'%">'+'<b>'+n+'</b>'+'</span>';}).join('');
 }
+// The two thumbnail bounds below refer to the annotated 587 × 498 YouTube crop.
+function practiceDrag(img){
+ const field=document.createElement('div'),box=document.createElement('span'),status=document.createElement('p');
+ field.className='drag-field';box.className='drag-box';box.hidden=true;
+ status.className='drag-status';status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
+ const frame=img.parentElement;
+ frame.before(status);img.before(field);field.append(img,box);
+ frame.querySelector('.image-open').classList.add('tr');
+ img.draggable=false;
+ let start=null;
+ function say(count,hint){
+  const text='연습 · '+count+'개 선택　'+hint;
+  if(status.textContent!==text)status.textContent=text;
+ }
+ const point=e=>{
+  const r=img.getBoundingClientRect(),limit=n=>Math.max(0,Math.min(1,n));
+  return {x:limit((e.clientX-r.left)/r.width)*587,y:limit((e.clientY-r.top)/r.height)*498};
+ };
+ function retry(hint){start=null;box.hidden=true;say(0,hint);}
+ retry('①에서 ②까지 끌어 보세요.');
+ field.oncontextmenu=e=>e.preventDefault();
+ img.onpointerdown=e=>{
+  if(!e.isPrimary||start)return;
+  const touch=e.pointerType==='touch';
+  if(!touch&&(e.button!==2||!e.ctrlKey))return retry('Ctrl을 누르고 마우스 오른쪽 버튼을 눌러요.');
+  const p=point(e);
+  if(p.x>106||p.y>136)return retry('① 옆의 흰 여백에서 다시 시작해요.');
+  img.setPointerCapture(e.pointerId);
+  start={...p,id:e.pointerId,touch};box.hidden=true;
+  say(0,'누른 채 두 번째 사진까지 끌어 보세요.');
+ };
+ img.onpointermove=img.onpointerup=e=>{
+  if(!start||e.pointerId!==start.id)return;
+  const {x,y,touch}=start,p=point(e),done=e.type==='pointerup';
+  if(!touch&&!e.ctrlKey)return retry('마우스를 먼저 놓아야 해요. ①부터 다시 해 보세요.');
+  const w=Math.max(0,p.x-x),h=Math.max(0,p.y-y);
+  box.hidden=!w||!h;
+  box.style.cssText='left:'+x/587*100+'%;top:'+y/498*100+'%;width:'+w/587*100+'%;height:'+h/498*100+'%';
+  const n=w&&h&&p.x>79&&p.y>17?(p.y>314?2:1):0;
+  if(done)start=null;
+  if(n<2)say(n,done?'①부터 다시 두 번째 사진까지 끌어 보세요.':'누른 채 ②까지 더 끌어 보세요.');
+  else if(done)say(2,touch?'성공! 다음 장으로 넘어가세요.':'성공! 이제 Ctrl을 놓으세요.');
+  else say(2,touch?'이제 손가락을 떼세요.':'마우스 버튼을 먼저 놓으세요.');
+ };
+ img.onlostpointercapture=e=>{if(start?.id===e.pointerId)retry('①부터 다시 시작해요.');};
+}
 function figure(s){
  if(!s.media)return '';
  let inner,style='';
@@ -67,11 +115,11 @@ function figure(s){
  else{
   if(s.mediaW){
    const w=s.mediaW,cap=Math.min(w>1300?1240:1040,Math.round(w*(w<400?2.2:w<800?1.5:1.3)));
-   style=' style="--mw:'+cap+'px;aspect-ratio:'+w+'/'+s.mediaH+'"';
+   style=' style="--mw:'+cap+'px;'+(s.media.startsWith('campaign/day05/')?'--photo-ratio:'+(w/s.mediaH)+';':'')+'aspect-ratio:'+w+'/'+s.mediaH+'"';
   }
   inner='<img id="slideImage" src="'+esc(s.media)+'" alt="'+esc(s.alt||s.title)+'"'+style+'><button class="image-open'+(s.zoomAt?' '+esc(s.zoomAt):'')+'" id="zoomButton">⛶ 크게 보기</button>'+(showLooks(s)?'<div class="looks" id="looks" aria-hidden="true" hidden></div>':'');
  }
- let html='<figure class="visual'+(s.refImage?' reference':'')+(s.fit?' fit':'')+' '+esc(s.mediaType||'img')+'">';
+ let html='<figure class="visual'+(s.refImage?' reference':'')+(s.fit?' fit':'')+(s.media.startsWith('campaign/day05/')?' day05-shot':'')+' '+esc(s.mediaType||'img')+'">';
  if(s.refImage)html+='<p class="ribbon">참고 화면 · 이 단계를 직접 찍은 화면이 아닙니다</p>';
  html+='<div class="frame">'+inner+'</div>';
  if(s.gif)html+='<button class="gif-toggle" id="gifToggle" aria-pressed="false">▶ 순서대로 재생</button>';
@@ -125,10 +173,42 @@ function journeyMap(j){
  return html+'</div>';
 }
 
+// Keep original links on the web. Offline, save exact local bytes even for
+// file types Chrome normally previews (PNG and PDF).
+function saveLocalAsset(event){
+ const a=event.currentTarget;
+ event.preventDefault();
+ if(a.getAttribute('aria-busy')==='true')return;
+ a.setAttribute('aria-busy','true');
+ const loader=document.createElement('script');
+ const finish=()=>{a.removeAttribute('aria-busy');loader.remove();};
+ const fallback=()=>{
+  finish();
+  a.removeEventListener('click',saveLocalAsset);
+  toast('한 번 더 눌러 파일을 열고 Ctrl + S로 저장하세요.',5500);
+ };
+ loader.onerror=fallback;
+ loader.deliver=encoded=>{
+  try{
+   const binary=atob(encoded),bytes=new Uint8Array(binary.length);
+   for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+   const name=decodeURIComponent(a.getAttribute('href').split('/').pop());
+   const mime={png:'image/png',pdf:'application/pdf',zip:'application/zip'}[name.split('.').pop().toLowerCase()];
+   const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+   const file=document.createElement('a');
+   file.download=name;file.href=url;document.body.append(file);file.click();file.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   finish();
+  }catch(e){fallback();}
+ };
+ loader.src=a.dataset.offline;
+ document.head.append(loader);
+}
 function slide(s,extra){
  const run=runOf.get(s.id),ps=s.prompts||[],tp=s.template||[],split=s.layout==='split'&&s.media,mates=matesOf(s);
  const copies=[...ps,...tp,...(s.examples||[])];   // the order of the copy buttons below: requests, template, examples (2026-12-02 fix: examples copied ‘undefined’)
  let cls='slide role-'+(s.role||'action')+(s.kind?' kind-'+s.kind:'')+(s.media?'':' no-media')+(split?' split':'');
+ if(s.day===5)cls+=' lesson5';
  let head='<header class="slide-head"><p class="crumb"><span class="badge">'+esc(s.phase)+'</span>';
  if(s.tool)head+='<span class="section">'+esc(s.tool)+' 기본 사용법</span>';
  else if(!extra&&s.section)head+='<span class="section">'+esc(s.section)+'</span>';
@@ -140,10 +220,25 @@ function slide(s,extra){
  if(s.steps?.length)lead+='<ol class="steps">'+s.steps.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ol>';
  if(s.points?.length)lead+='<ul class="points">'+s.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';
  if(s.journey)lead+=journeyMap(s.journey);
- if(s.openLink)lead+='<p><a class="open-platform" href="'+esc(s.openLink.url)+'" target="_blank" rel="noopener">'+esc(s.openLink.name)+'</a></p>';
+ if(s.openLink)lead+='<p><a class="open-platform"'+(s.openLink.tab===true?' data-tab':'')+' href="'+esc(s.openLink.url)+'" target="_blank" rel="noopener">'+esc(s.openLink.name)+'</a></p>';
  // the class's hand-in folder from the admin page (2026-12-01 · ‘AI로 하고 싶은 것 적어 내기’)
  if(s.submit)lead+=A.state.submit?'<p><a class="open-platform" href="'+esc(A.state.submit)+'" target="_blank" rel="noopener">📂 제출 폴더 열기 ↗</a></p>':'<p class="submit-wait">선생님이 제출 폴더를 열면 여기에 ‘제출 폴더 열기’ 단추가 생깁니다.</p>';
- if(s.downloads?.length)lead+='<div class="downloads">'+s.downloads.map(a=>'<a download href="'+esc(a.url)+'">'+esc(a.name)+'</a>').join('')+'</div>';
+ if(s.downloads?.length)lead+='<div class="downloads">'+s.downloads.map(a=>{
+  const local=location.protocol==='file:';
+  if(local && a.offlinePng){
+   const name=a.url.split('/').pop();
+   return '<a download="'+esc(name)+'" href="data:image/png;base64,'+esc(a.offlinePng)+'">'+esc(a.name)+'</a>';
+  }
+  const tab=local && s.day===5?' target="_blank" rel="noopener"':'';
+  const data=local&&a.offlineSource?' data-offline="'+esc(a.offlineSource)+'"':'';
+  return '<a download'+tab+data+' href="'+esc(a.url)+'">'+esc(a.name)+'</a>';
+ }).join('')+'</div>';
+ if(s.shortcuts?.length){
+  lead+='<div class="lesson-paths">'+s.shortcuts.map(a=>{
+   const to=D.slides.find(t=>t.day===s.day&&t.media===a.media);
+   return to?'<button type="button" data-jump="'+esc(to.id)+'">'+esc(a.label)+' · '+to.number+'쪽 →</button>':'';
+  }).join('')+'</div>';
+ }
  let after='';
  const promptLabel=s.copyLabel||'복사해서 AI에 입력하세요';
  after+=ps.map((p,i)=>copyBox(p,i,promptLabel,s.copyLabel?'answer':'request')).join('');
@@ -160,6 +255,7 @@ function slide(s,extra){
  const fig=figure(split?{...s,note:''}:s);
  const body=split?'<div class="col">'+head+'<div class="lead">'+lead+'</div><div class="after">'+after+'</div></div>'+fig:head+lead+fig+after;
  $('#stage').innerHTML='<article class="'+cls+'">'+body+'</article>';
+ $$('#stage .downloads a[data-offline]').forEach(a=>a.addEventListener('click',saveLocalAsset));
  $$('.copy').forEach(b=>b.onclick=async()=>{
   const text=copies[Number(b.dataset.copy)];let ok=true;
   try{await navigator.clipboard.writeText(text);}
@@ -171,7 +267,8 @@ function slide(s,extra){
  if(img){
   const zoom=()=>{const d=$('#zoom'),z=d.querySelector('img'),zl=$('#zoomLooks');z.src=img.src;z.alt=s.alt||s.title;d.showModal();
    if(zl){const go=()=>placeLooks(z,zl,showLooks(s)&&z.src===img.src?s:null);if(z.complete)requestAnimationFrame(go);z.onload=go;}};
-  $('#zoomButton').onclick=zoom;img.onclick=zoom;
+  $('#zoomButton').onclick=zoom;
+  if(s.dragPractice===true)practiceDrag(img);else img.onclick=zoom;
   const fit=()=>placeLooks(img,$('#looks'),s);img.onload=()=>{more();fit();};
   if($('#looks')&&window.ResizeObserver){if(window.__lookRO)window.__lookRO.disconnect();window.__lookRO=new ResizeObserver(fit);window.__lookRO.observe(img);}
   window.onresize=()=>{fit();const z=$('#zoom');if(z&&z.open)placeLooks(z.querySelector('img'),$('#zoomLooks'),s);};
@@ -332,7 +429,10 @@ function render(){
  const s=current,ix=D.slides.indexOf(s),extra=ix<0,lesson=lessonOf(s.day);
  tocDay=s.day;
  if(s.kind==='chapter')$('#stage').innerHTML=chapter(s);else slide(s,extra);
- $$('#stage [data-jump]').forEach(b=>b.onclick=()=>go(b.dataset.jump));
+ $$('#stage [data-jump]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.extra&&!extra)optionalReturn=s.id;
+  go(b.dataset.jump);
+ });
  $$('#stage [data-open-toc]').forEach(b=>b.onclick=()=>$('#tocButton').click());
  $('#prev').disabled=false;$('#next').disabled=false;
  const mates=extra?matesOf(s):null,mi=mates?mates.indexOf(s):-1,mateNext=mates?mates[mi+1]:null;
@@ -431,7 +531,7 @@ function splitOpen(url,e){
 }
 $('#gptTop').onclick=e=>splitOpen('https://chatgpt.com/',e);
 if($('#geminiTop'))$('#geminiTop').onclick=e=>splitOpen('https://gemini.google.com/',e);   // 2026-12-03 사용자: “gpt처럼 제미나이 버튼도 상단에”
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.open-platform');if(a)splitOpen(a.getAttribute('href'),e);});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.open-platform:not([data-tab])');if(a)splitOpen(a.getAttribute('href'),e);});
 $('#fullButton').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){toast('키보드의 F11 키로 전체 화면을 열어 주세요');}};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|VIDEO|AUDIO/.test(e.target.tagName))return;
