@@ -262,6 +262,15 @@ noscript{display:block;padding:24px;font-size:18px}
 .gated #stage{grid-row:2/4}
 .gated #tocButton{visibility:hidden}
 #signOutTop{display:none}
+#chatTop{display:none}
+.has-chat:not(.gated) #chatTop{display:inline-block}
+#chatBox{width:min(440px,94vw)}
+.chat-box-body{display:grid;justify-items:center;gap:14px;padding:6px 4px 4px;text-align:center}
+#chatBox .chat-qr{width:min(300px,70vw,46vh);aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;place-items:center}
+#chatBox .chat-qr svg{width:100%;height:100%;display:block}
+#chatBoxOpen{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:#FEE500;color:#191919;font-size:19px;font-weight:800;padding:13px 26px;border-radius:12px;min-width:240px}
+#chatBoxOpen:hover{filter:brightness(.96)}
+#chatBox .chat-link{word-break:break-all;margin:0}
 .signed-in:not(.gated) #signOutTop,.teacher-view:not(.gated) #signOutTop{display:inline-block}
 .gate{gap:12px}
 .gate-form{display:grid;gap:8px;width:min(100%,440px);margin-top:6px}
@@ -449,3 +458,15 @@ button:disabled{opacity:.4;box-shadow:none!important;transform:none!important}
 .slide.lesson5 .visual .frame:not(:has(.drag-field)){flex-direction:column;align-items:center;gap:7px}
 .slide.lesson5 .visual .frame:not(:has(.drag-field)) .image-open{position:static;align-self:flex-end}
 .slide.lesson5.split .visual.day05-shot.fit .frame>img{width:min(100%,var(--mw),calc(max(300px,100dvh - 262px) * var(--photo-ratio)))}
+
+.lesson5 .poster-fields{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:14px;background:#f3f6f5;border:1px solid #cad7d4;border-radius:12px}
+.lesson5 .poster-fields label{flex:1 1 140px;min-width:0;font-weight:700;font-size:16px;color:#244540;line-height:1.4}
+.lesson5 .poster-fields input{display:block;margin-top:5px;width:100%;min-width:0;border:1px solid #7c9490;border-radius:8px;padding:10px;background:#fff;color:#162e37;font:inherit;font-size:18px}
+.lesson5 .poster-fields button{min-height:46px;border:1px solid #a0b3af;border-radius:8px;padding:9px;background:#fff;color:#214944;font-size:16px}
+.lesson5 .poster-routes button{color:#075744;border-color:#93b4ab;background:#f4fbf8}
+.lesson5 .poster-routes button:hover{background:#d7efe6}
+.lesson5 .poster-routes button[data-copy-first]{background:#056052;color:white;border-color:#055349}
+.lesson5 .poster-routes button[data-copy-first]:hover{background:#034639}
+.lesson5 .poster-fields :focus-visible,.lesson5 .poster-routes button:focus-visible{outline:3px solid #167659;outline-offset:2px}
+@media(max-width:600px){.lesson5 .poster-fields label{flex-basis:100%}.lesson5 .poster-routes button{width:100%}}
+

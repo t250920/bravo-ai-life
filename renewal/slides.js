@@ -204,6 +204,36 @@ function saveLocalAsset(event){
  loader.src=a.dataset.offline;
  document.head.append(loader);
 }
+// The poster activity uses a sample title and time. Edits stay in this tab.
+let posterDraft=null;
+function posterEditor(fields){
+ const values=posterDraft||fields;
+ return '<div class="poster-fields">'+['title','time'].map(k=>
+  '<label>'+(k==='title'?'포스터 제목':'모임 시간')+
+  '<input maxlength="26" type="text" autocomplete="off" data-poster="'+k+'" placeholder="'+esc(fields[k])+'" value="'+esc(values[k])+'"></label>'
+ ).join('')+'<button type="button" id="posterReset">예시로 되돌리기</button></div>';
+}
+function bindPoster(fields,copies){
+ const original=copies[0],pre=$('#stage .prompt pre');
+ const inputs=$$('#stage input[data-poster]');
+ function update(){
+  const values={};
+  for(const input of inputs)values[input.dataset.poster]=input.value.trim()||fields[input.dataset.poster];
+  posterDraft={...values,series:current.series};
+  copies[0]=original.replace(/“([^”]+)”/g,(match,value)=>{
+   const key=Object.keys(fields).find(k=>fields[k]===value);
+   return key?'“'+values[key]+'”':match;
+  });
+  pre.textContent=copies[0];
+  more();
+ }
+ for(const input of inputs)input.addEventListener('input',update);
+ $('#posterReset').onclick=()=>{
+  for(const input of inputs)input.value=fields[input.dataset.poster];
+  update();
+ };
+ update();
+}
 function slide(s,extra){
  const run=runOf.get(s.id),ps=s.prompts||[],tp=s.template||[],split=s.layout==='split'&&s.media,mates=matesOf(s);
  const copies=[...ps,...tp,...(s.examples||[])];   // the order of the copy buttons below: requests, template, examples (2026-12-02 fix: examples copied ‘undefined’)
@@ -240,6 +270,12 @@ function slide(s,extra){
   }).join('')+'</div>';
  }
  let after='';
+ if(s.poster)lead+=posterEditor(s.poster);
+ if(s.routes&&mates){
+  lead+='<div class="lesson-paths poster-routes">'+s.routes.map(([to,label],i)=>
+   '<button type="button" '+(s.poster&&i===0?'data-copy-first ':'')+'data-jump="'+esc(mates[to-1].id)+'">'+esc(label)+' →</button>'
+  ).join('')+'</div>';
+ }
  const promptLabel=s.copyLabel||'복사해서 AI에 입력하세요';
  after+=ps.map((p,i)=>copyBox(p,i,promptLabel,s.copyLabel?'answer':'request')).join('');
  after+=tp.map((p,i)=>copyBox(p,ps.length+i,promptLabel,'request')).join('');
@@ -255,6 +291,7 @@ function slide(s,extra){
  const fig=figure(split?{...s,note:''}:s);
  const body=split?'<div class="col">'+head+'<div class="lead">'+lead+'</div><div class="after">'+after+'</div></div>'+fig:head+lead+fig+after;
  $('#stage').innerHTML='<article class="'+cls+'">'+body+'</article>';
+ if(s.poster)bindPoster(s.poster,copies);
  $$('#stage .downloads a[data-offline]').forEach(a=>a.addEventListener('click',saveLocalAsset));
  $$('.copy').forEach(b=>b.onclick=async()=>{
   const text=copies[Number(b.dataset.copy)];let ok=true;
@@ -262,6 +299,7 @@ function slide(s,extra){
   catch(e){const t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();ok=document.execCommand('copy');t.remove();}
   if(ok){b.innerHTML=doneIcon;b.classList.add('done');setTimeout(()=>{b.innerHTML=copyIcon;b.classList.remove('done');},2000);}
   toast(ok?'복사했어요. 입력창을 누르고 Ctrl+V로 붙여 넣으세요.':'글을 직접 선택한 뒤 Ctrl+C로 복사해 주세요.');
+  return ok;
  });
  const img=$('#slideImage');
  if(img){
@@ -344,6 +382,14 @@ function chatScreen(){
  $('#prev').disabled=false;$('#next').disabled=false;$('#next').textContent='다음 →';$('#progress').style.width='1%';document.title='1차시 · 우리 반 오픈채팅방';
  qrSvg(link).then(svg=>{const box=$('#chatQr');if(!box||A.state.chat!==link)return;box.innerHTML=svg||'<span class="small">QR을 불러오지 못했습니다. 위의 ‘이 기기에서 바로 열기’를 눌러 주세요.</span>';});
 }
+// The same open chat from the top bar at any slide (2026-12-15 user: “우리 오픈채팅방 QR 메뉴에서 버튼누르면 볼수있게 해줘 링크랑”):
+// a small window over the slide, so the student stays where they are. Shown only when hasChat().
+function chatBox(){
+ const link=A.state.chat,d=$('#chatBox');if(!link||!d)return;
+ $('#chatBoxOpen').href=link;$('#chatBoxLink').textContent=link;$('#chatBoxQr').innerHTML='<span class="small">QR을 만들고 있습니다…</span>';
+ d.showModal();
+ qrSvg(link).then(svg=>{const box=$('#chatBoxQr');if(!box||A.state.chat!==link)return;box.innerHTML=svg||'<span class="small">QR을 불러오지 못했습니다. ‘이 기기에서 바로 열기’를 눌러 주세요.</span>';});
+}
 function gateScreen(){
  document.body.classList.add('gated');current=null;
  let html='<article class="slide cover gate"><span class="label">BRAVO AI LIFE</span><h1>수강생 확인</h1>';
@@ -414,6 +460,7 @@ function exampleClosed(s){
 function render(){
  document.body.classList.toggle('signed-in',A.state.status==='in');
  document.body.classList.toggle('teacher-view',!!A.state.teacher);   // the admin page's ‘학생 화면으로 전체 보기’ (2026-12-02)
+ document.body.classList.toggle('has-chat',hasChat());   // the top-bar ‘오픈채팅’ (2026-12-15)
  if($('#signOutTop'))$('#signOutTop').innerHTML=A.state.teacher?'↩ <span>관리자 보기 끝내기</span>':'↩ <span>로그아웃</span>';   // the top-bar ‘로그아웃’ shows only for a signed-in student (2026-12-01 user)
  if(gated()){gateScreen();return;}
  document.body.classList.remove('gated');
@@ -422,6 +469,7 @@ function render(){
  onChat=false;
  if(id==='chat'&&hasChat()){$$('video,audio').forEach(v=>v.pause());chatScreen();$('#stage').scrollTop=0;more();return;}
  current=byId.get(id)||null;
+ if(!current?.series||current.series!==posterDraft?.series)posterDraft=null;
  $$('video,audio').forEach(v=>v.pause());
  if(!current){cover();$('#stage').scrollTop=0;more();return;}
  if(!allowed(current.day)){lockedScreen(current);$('#stage').scrollTop=0;more();return;}
@@ -429,7 +477,11 @@ function render(){
  const s=current,ix=D.slides.indexOf(s),extra=ix<0,lesson=lessonOf(s.day);
  tocDay=s.day;
  if(s.kind==='chapter')$('#stage').innerHTML=chapter(s);else slide(s,extra);
- $$('#stage [data-jump]').forEach(b=>b.onclick=()=>{
+ $$('#stage [data-jump]').forEach(b=>b.onclick=async()=>{
+  if(b.hasAttribute('data-copy-first')){
+   const copy=$('#stage .prompt button.copy');
+   if(!copy||!await copy.onclick()||!b.isConnected)return;
+  }
   if(b.dataset.extra&&!extra)optionalReturn=s.id;
   go(b.dataset.jump);
  });
@@ -506,6 +558,7 @@ let tocAsked=0;
 $('#tocButton').onclick=()=>{tocDay=current&&allowed(current.day)?current.day:(todayOpen()||{day:1}).day;toc();$('#toc').showModal();if(Date.now()-tocAsked>10e3){tocAsked=Date.now();A.refresh();}};
 $$('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
+if($('#chatTop'))$('#chatTop').onclick=chatBox;
 $('#prev').onclick=prev;$('#next').onclick=next;
 if($('#signOutTop'))$('#signOutTop').onclick=()=>{if(A.state.teacher&&A.endTeacher){A.endTeacher();return;}if(A.signOut)A.signOut();};   // academy.html·walk.html (hidden editions) keep their old shell
 // ChatGPT (and every '… 열기 ↗' tool button) on the right half of the screen (2026-12-03 사용자: 링크 누르면 화면분할로 GPT ·
