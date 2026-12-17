@@ -42,6 +42,8 @@ p,li{word-break:keep-all;overflow-wrap:anywhere}
 button:disabled{opacity:.35;cursor:default}
 .position{min-width:260px;max-width:46vw;text-align:center;display:flex;flex-direction:column;gap:3px}
 .position strong{font-size:16px}
+#pageJump{width:3.6em;font:inherit;text-align:center;padding:1px 2px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;-moz-appearance:textfield}
+#pageJump::-webkit-outer-spin-button,#pageJump::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .position span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- stage and slide ---------- */

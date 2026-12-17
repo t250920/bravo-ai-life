@@ -491,6 +491,8 @@ function render(){
  $('#next').textContent=extra?(mateNext?'다음 →':'수업으로 돌아가기 →'):ix===D.slides.length-1?'처음으로 →':'다음 →';
  $('#location').textContent=s.day+'차시 · '+lesson.title;
  $('#counter').textContent=mates?'선택 실습　'+(mi+1)+' / '+mates.length:extra?'선택 예제':s.day+'차시　'+s.number+' / '+s.total;
+ // Type a page number to jump within the lesson (2026-12-17 user: “하단에 페이지 숫자입력해서 이동할수있게”).
+ if(!extra)pageJump(s);
  const next=D.slides[ix+1];
  $('#nextHint').textContent=extra?(mateNext?'다음: '+mateNext.title:'원래 보던 수업으로 돌아갑니다'):next?(next.day!==s.day?(allowed(next.day)?'다음: '+next.day+'차시 시작':notYet(next.day)?'다음 차시는 수업하는 날 열립니다':'다음 차시는 열리지 않은 과목입니다'):'다음: '+next.title):(E?E.last:'전체 수업의 마지막 장입니다');
  if(isLesson1(s)&&hasChat())$('#nextHint').textContent='다음: 우리 반 오픈채팅방';
@@ -500,6 +502,15 @@ function render(){
  if(!extra){try{localStorage.setItem(KEY,s.id);}catch(e){}}
 }
 
+function pageJump(s){
+ const c=$('#counter');
+ c.innerHTML=s.day+'차시　<input id="pageJump" type="number" inputmode="numeric" min="1" max="'+s.total+'" value="'+s.number+'" aria-label="이동할 장 번호" title="장 번호를 넣고 Enter"> / '+s.total;
+ const box=$('#pageJump');
+ const jump=()=>{if(!box.isConnected)return;const n=Math.round(+box.value);const to=D.slides.find(x=>x.day===s.day&&x.number===n);
+  if(to&&to!==s)go(to.id);else box.value=s.number;};
+ box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();jump();}if(e.key==='Escape'){box.value=s.number;box.blur();}};
+ box.onchange=jump;box.onfocus=()=>box.select();
+}
 // Tell the reader when the rest of a slide is below the visible area.
 function more(){const st=$('#stage');$('#more').hidden=st.scrollHeight-st.scrollTop-st.clientHeight<40;}
 $('#more').onclick=()=>$('#stage').scrollBy({top:$('#stage').clientHeight*.75,behavior:'smooth'});
