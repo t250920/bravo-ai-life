@@ -108,10 +108,13 @@ function practiceDrag(img){
  };
  img.onlostpointercapture=e=>{if(start?.id===e.pointerId)retry('①부터 다시 시작해요.');};
 }
+function fullStudio8(s){
+ return s.day===8&&s.mediaType==='img'&&Array.isArray(s.focus8);
+}
 function figure(s){
  if(!s.media)return '';
  let inner,style='';
- if(s.mediaType==='video'||s.mediaType==='audio')inner='<'+s.mediaType+' controls playsinline preload="metadata" src="'+esc(s.media)+'"></'+s.mediaType+'>';
+ if(s.mediaType==='video'||s.mediaType==='audio')inner='<'+s.mediaType+(s.videoPoster?' poster="'+esc(s.videoPoster)+'"':'')+' controls playsinline preload="metadata" src="'+esc(s.media)+'"></'+s.mediaType+'>';
  else{
   if(s.mediaW){
    const w=s.mediaW,cap=Math.min(w>1300?1240:1040,Math.round(w*(w<400?2.2:w<800?1.5:1.3)));
@@ -151,11 +154,11 @@ function cover(){
 
 function chapter(s){
  const m=s.meta||{},secs=sectionsOf(s.day);
- let html='<article class="slide chapter'+(s.media?' has-art':'')+'"><div class="ch-main"><p class="ch-kicker"><b>'+s.day+'차시</b><span>Bravo AI Life '+(m.course||'')+' · '+esc(courseNames[m.course]||'')+'</span>'+(m.date?'<span>'+esc(m.date)+'</span>':'')+'</p><h1>'+esc(s.title)+'</h1>';
+ let html='<article class="slide chapter'+(s.day===8?' pace8':'')+(s.media?' has-art':'')+'"><div class="ch-main"><p class="ch-kicker"><b>'+s.day+'차시</b><span>Bravo AI Life '+(m.course||'')+' · '+esc(courseNames[m.course]||'')+'</span>'+(m.date?'<span>'+esc(m.date)+'</span>':'')+'</p><h1>'+(s.day===8?esc(s.title).replace(' 비공개로 올리기',' <br><span>비공개로 올리기</span>'):esc(s.title))+'</h1>';
  if(s.text?.length)html+='<p class="ch-lead">'+esc(s.text[0])+'</p>';
  // Kept short on purpose: the story is on the map slide, the results on the closing slide, the order in the table of contents.
  if(m.goals?.length)html+='<section class="ch-goals"><h2>오늘 할 일</h2><ol class="goals">'+m.goals.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ol></section>';
- html+='<p class="ch-start"><button data-open-toc>오늘의 순서 보기<small>'+secs.length+'부분 · '+s.total+'장</small></button><span>아래 ‘다음’을 누르면 시작합니다</span></p>';
+ if(s.day!==8) html+='<p class="ch-start"><button data-open-toc>오늘의 순서 보기<small>'+secs.length+'부분 · '+s.total+'장</small></button><span>아래 ‘다음’을 누르면 시작합니다</span></p>';
  html+='</div>';
  if(s.media)html+='<figure class="ch-art"><img src="'+esc(s.media)+'" alt=""></figure>';
  return html+'</article>';
@@ -193,7 +196,7 @@ function saveLocalAsset(event){
    const binary=atob(encoded),bytes=new Uint8Array(binary.length);
    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
    const name=decodeURIComponent(a.getAttribute('href').split('/').pop());
-   const mime={png:'image/png',pdf:'application/pdf',zip:'application/zip'}[name.split('.').pop().toLowerCase()];
+   const mime={png:'image/png',pdf:'application/pdf',zip:'application/zip',mp4:'video/mp4',jpg:'image/jpeg'}[name.split('.').pop().toLowerCase()];
    const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
    const file=document.createElement('a');
    file.download=name;file.href=url;document.body.append(file);file.click();file.remove();
@@ -234,11 +237,35 @@ function bindPoster(fields,copies){
  };
  update();
 }
+// Day 8. The practice stays on this page. Nothing is sent, stored or posted.
+function labEight(lab){
+ if(lab.mode==='edit')return '<section class="ytlab"><strong>제목 고치기 연습</strong><label>제목<input id="edit8" type="text" maxlength="100" value="'+esc(lab.value)+'"></label><p role="status"></p></section>';
+ const rows=(lab.rows||[]).map(([key,value])=>'<div class="ytrow"><b>'+esc(key)+'</b><span>'+esc(value)+'</span></div>').join('');
+ return '<section class="ytlab"><strong>'+esc(lab.label)+'</strong>'+rows+'</section>';
+}
+function bindEight(lab){
+ const root=$('#stage .ytlab'), status=root.querySelector('[role=status]');
+ const say=(text,ok)=>{status.textContent=text;status.className=ok?'ytgood':'ytnote';more();};
+ if(lab.mode==='edit'){
+  const field=$('#edit8');
+  field.oninput=()=>{
+   const t=field.value.trim(),ok=t.includes('러닝화')&&t.includes('PACE 01')&&!/1위|최고|무조건|보장/.test(t);
+   say(ok?'러닝화와 제품 이름이 함께 보여요. 소리 내어 읽어 보세요.':!t.includes('러닝화')?'처음 보는 사람도 알도록 ‘러닝화’를 넣어 보세요.':!t.includes('PACE 01')?'제품 이름 PACE 01을 넣어 보세요.':'순위나 효과를 약속하는 말을 빼 보세요.',ok);
+  };field.oninput();
+ }
+}
+
 function slide(s,extra){
  const run=runOf.get(s.id),ps=s.prompts||[],tp=s.template||[],split=s.layout==='split'&&s.media,mates=matesOf(s);
  const copies=[...ps,...tp,...(s.examples||[])];   // the order of the copy buttons below: requests, template, examples (2026-12-02 fix: examples copied ‘undefined’)
  let cls='slide role-'+(s.role||'action')+(s.kind?' kind-'+s.kind:'')+(s.media?'':' no-media')+(split?' split':'');
  if(s.day===5)cls+=' lesson5';
+ if(s.day===8&&!extra){
+   cls+=' lesson8'; if(fullStudio8(s))cls+=' studio-screen';
+   if([2,4,14,37,50,51,55,56].includes(s.number))cls+=' pace-photo';
+   if([2,19,47].includes(s.number))cls+=' pace-start';
+   if([11,15,16,18,22,47,53].includes(s.number))cls+=' pace-chart';
+  }
  let head='<header class="slide-head"><p class="crumb"><span class="badge">'+esc(s.phase)+'</span>';
  if(s.tool)head+='<span class="section">'+esc(s.tool)+' 기본 사용법</span>';
  else if(!extra&&s.section)head+='<span class="section">'+esc(s.section)+'</span>';
@@ -270,6 +297,7 @@ function slide(s,extra){
   }).join('')+'</div>';
  }
  let after='';
+ if(s.lab8)lead+=labEight(s.lab8);
  if(s.poster)lead+=posterEditor(s.poster);
  if(s.routes&&mates){
   lead+='<div class="lesson-paths poster-routes">'+s.routes.map(([to,label],i)=>
@@ -291,6 +319,7 @@ function slide(s,extra){
  const fig=figure(split?{...s,note:''}:s);
  const body=split?'<div class="col">'+head+'<div class="lead">'+lead+'</div><div class="after">'+after+'</div></div>'+fig:head+lead+fig+after;
  $('#stage').innerHTML='<article class="'+cls+'">'+body+'</article>';
+ if(s.lab8)bindEight(s.lab8);
  if(s.poster)bindPoster(s.poster,copies);
  $$('#stage .downloads a[data-offline]').forEach(a=>a.addEventListener('click',saveLocalAsset));
  $$('.copy').forEach(b=>b.onclick=async()=>{
@@ -303,7 +332,33 @@ function slide(s,extra){
  });
  const img=$('#slideImage');
  if(img){
-  const zoom=()=>{const d=$('#zoom'),z=d.querySelector('img'),zl=$('#zoomLooks');z.src=img.src;z.alt=s.alt||s.title;d.showModal();
+  const zoom=()=>{const d=$('#zoom'),z=d.querySelector('img'),zl=$('#zoomLooks');z.src=img.src;z.alt=s.alt||s.title;
+   const studio=fullStudio8(s),body=d.querySelector('.zoom-body'),head=d.querySelector('.dialog-head p');
+   d.classList.toggle('studio-screen',studio);d.classList.remove('detail8');
+   head.textContent=studio?s.number+'쪽 · '+s.title:'화면 확대';
+   let detail=d.querySelector('#detail8');
+   if(!detail&&studio){
+     detail=document.createElement('button');detail.id='detail8';detail.type='button';head.after(detail);
+   }
+   if(detail){detail.hidden=!studio;detail.textContent='더 확대';detail.setAttribute('aria-pressed','false');}
+   z.onclick=null;
+   if(studio){
+    const toggle=(x,y)=>{
+      const large=d.classList.toggle('detail8');
+      detail.textContent=large?'전체 보기':'더 확대';detail.setAttribute('aria-pressed',String(large));
+      body.scrollLeft=large?z.clientWidth*x-body.clientWidth/2:0;
+      body.scrollTop=large?z.clientHeight*y-body.clientHeight/2:0;
+    };
+    detail.onclick=()=>toggle(...s.focus8);
+    z.onclick=e=>{
+      const r=z.getBoundingClientRect(),scale=Math.min(r.width/z.naturalWidth,r.height/z.naturalHeight);
+      const x=.5+(e.clientX-r.left-r.width/2)/(z.naturalWidth*scale);
+      const y=.5+(e.clientY-r.top-r.height/2)/(z.naturalHeight*scale);
+      if(x<0||x>1||y<0||y>1)return;
+      toggle(x,y);
+    };
+   }
+   d.showModal();body.scrollTop=body.scrollLeft=0;
    if(zl){const go=()=>placeLooks(z,zl,showLooks(s)&&z.src===img.src?s:null);if(z.complete)requestAnimationFrame(go);z.onload=go;}};
   $('#zoomButton').onclick=zoom;
   if(s.dragPractice===true)practiceDrag(img);else img.onclick=zoom;
@@ -368,8 +423,8 @@ function qrSvg(text){
 // for a student whose class has a link; it is not a slide of the deck, so no slide number moves.
 let onChat=false;
 const hasChat=()=>A.state.status==='in'&&!!A.state.chat&&allowed(1);
-const afterChat=()=>{const i=D.slides.findIndex(x=>x.id===lessonOf(1).id);return i<0?null:D.slides[i+1];};
-const isLesson1=s=>!!s&&s.id===lessonOf(1).id;
+const afterChat=()=>{const i=D.slides.findIndex(x=>x.id===lessonOf(1)?.id);return i<0?null:D.slides[i+1];};
+const isLesson1=s=>!!s&&s.id===lessonOf(1)?.id;
 function chatScreen(){
  const link=A.state.chat,l=lessonOf(1);current=null;onChat=true;
  $('#stage').innerHTML='<article class="slide cover chat-page"><span class="label">BRAVO AI LIFE</span><h1>우리 반 오픈채팅방</h1>'
@@ -529,7 +584,7 @@ function next(){
  const i=D.slides.indexOf(current);if(i<0&&!exOpen(current))return go(lessonOf(current.day).id);if(i<0)return leaveExtra(1);go(D.slides[i+1]?.id||'start');
 }
 function prev(){
- if(onChat)return go(lessonOf(1).id);
+ if(onChat)return go(lessonOf(1)?.id);
  if(gated()||!current)return;
  if(current===afterChat()&&hasChat())return go('chat');
  if(!allowed(current.day)){const before=D.slides.filter(x=>x.day<current.day&&allowed(x.day)).pop();return go(before?before.id:'start');}
