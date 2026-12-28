@@ -480,6 +480,9 @@ button:disabled{opacity:.4;box-shadow:none!important;transform:none!important}
 .lesson8 .visual img[src*="d08-lab-"]{max-width:min(100%,var(--mw),1000px)}
 .lesson8 .visual video{max-height:55dvh}
 .lesson8 .instructions.brief{font-size:clamp(19px,1.55vw,23px)}
+/* the same table block outside lesson 8 (lesson 9, 2026-12-29) */
+.ytlab{font-size:clamp(16px,1.3vw,21px);display:grid;gap:10px;border:1px solid #ccd9e1;background:#f5f8fa;border-radius:15px;padding:16px 22px;line-height:1.5;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr);color:#1c3140;margin-top:14px}
+@media(max-width:700px){.ytlab{padding:14px}.ytrow{grid-template-columns:1fr;gap:2px}}
 .lesson8 .ytlab{font-size:clamp(18px,1.45vw,22px);display:grid;gap:12px;border:1px solid #ccd9e1;background:#f5f8fa;border-radius:15px;padding:20px 24px;line-height:1.5;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr);color:#1c3140}
 .ytlab strong{font-size:1.14em;letter-spacing:-.03em}
 .ytrow{display:grid;grid-template-columns:minmax(95px,24%) 1fr;gap:16px;border-top:1px solid #cfdae2;padding-top:10px}
