@@ -140,6 +140,12 @@ button:disabled{opacity:.35;cursor:default}
 .kind-recap .checkbox h2{color:var(--result)}
 .kind-recap .checks label:hover{background:#d5eadc}
 .slide.no-media.kind-prepare,.slide.no-media.kind-onboard,.slide.no-media.kind-recap,.slide.no-media.kind-content{justify-content:center;padding-left:7%;padding-right:7%;gap:22px}
+/* 2026-12-29 user: a slide with words only left most of the card empty → every such slide sits in the middle with larger type */
+.slide.no-media:not(.lesson5):not(.lesson8){justify-content:center;padding-left:7%;padding-right:7%;gap:22px}
+.slide.no-media:not(.lesson5):not(.lesson8) .slide-head h1{font-size:clamp(28px,3vw,44px)}
+.slide.no-media:not(.lesson5):not(.lesson8) .instructions.brief{font-size:clamp(19px,1.75vw,27px);gap:12px}
+.slide.no-media:not(.lesson5):not(.lesson8) .ytlab{font-size:clamp(17px,1.5vw,23px);padding:20px 26px}
+@media(max-width:700px){.slide.no-media:not(.lesson5):not(.lesson8){padding-left:16px;padding-right:16px}}
 
 /* ---------- cover and lesson opening ---------- */
 .cover{justify-content:center;align-items:flex-start;padding:30px 8%;gap:10px}
