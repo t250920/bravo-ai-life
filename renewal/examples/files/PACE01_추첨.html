@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시착회 행운 추첨</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5ef;color:#142f29;font-family:"Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(920px,92%);margin:4vh auto}
+header,form,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(22px,4vw,32px);letter-spacing:-.06em;margin:0}
+h1:before{content:"✳";margin-right:10px;color:#09815d}
+button,input{font:inherit;color:inherit;border:0;border-radius:12px;font-weight:bold}
+button{cursor:pointer}
+#reset{background:transparent;border:1px solid #bbc9c1;padding:9px 14px}
+form{background:white;padding:18px 24px;border-radius:20px;margin:24px 0 14px;justify-content:center;font-weight:bold}
+input{background:#f2f5f2;border:1px solid #c5d4ca;width:7em;text-align:center;font-size:21px;padding:10px}
+input:disabled{opacity:1;color:#17644d}
+.stage{background:radial-gradient(ellipse at top,#20664f,#0b382e 75%);color:white;border-radius:26px;text-align:center;padding:32px 12px;position:relative;overflow:hidden;isolation:isolate}
+.stage:before,.stage:after{content:"";position:absolute;width:45%;aspect-ratio:1;border:2px dashed #ffffff26;border-radius:50%;top:12%;left:-33%;box-shadow:0 0 0 35px #ffffff05,0 0 0 70px #ffffff05;z-index:-1}
+.stage:after{left:auto;right:-33%}
+#status{color:#d8ff91;font-weight:bold;font-size:18px}
+#result{font:bold clamp(62px,16vw,174px)/1 Arial,sans-serif;letter-spacing:-.05em;display:flex;align-items:center;justify-content:center;height:clamp(155px,29vh,310px)}
+#result small{font: bold .31em "Malgun Gothic",sans-serif;margin: .95em 0 0 .25em}
+#draw{background:#d3ff75;color:#143e30;width:min(340px,90%);padding:17px;font-size:23px;border-radius:16px;box-shadow:0 5px #91bb42}
+#draw:active{transform:translateY(3px)}
+#draw:disabled{opacity:.65;cursor:default;box-shadow:none}
+#count{margin:20px 0 0;color:#d3e5dc;font-size:15px}
+section{background:white;margin-top:14px;padding:22px 25px;border-radius:20px}
+h2{font-size:19px;margin:0}
+#total{color:#087555;font-weight:bold}
+ol{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:18px 0 0}
+ol:empty:before{content:"추첨한 순서대로 당첨 번호가 표시됩니다.";color:#65776f;font-size:15px}
+li{padding:10px 15px;border-radius:12px;background:#f0f4f1;font-size:20px;font-weight:bold}
+li small{font-size:13px;color:#526d62;margin-right:10px}
+li:last-child{background:#e2ffae}
+@media(max-width:520px){form{font-size:14px;padding:14px 4px;gap:6px}input{width:5.5em;font-size:17px;padding:9px 2px}section{padding:18px}}
+</style>
+<main>
+<header><h1>시착회 행운 추첨</h1><button id="reset">처음부터</button></header>
+<form id="entry">
+<label for="end">참가 번호　1번부터</label>
+<input id="end" type="number" inputmode="numeric" placeholder="100" min="1" max="999999" required>
+<span>번까지</span>
+</form>
+<div class="stage">
+<div id="status">당첨 번호</div>
+<div id="result" aria-live="polite">–</div>
+<button id="draw" form="entry">추첨하기</button>
+<p id="count"></p>
+</div>
+<section><div class="row"><h2>당첨 내역</h2><span id="total"></span></div><ol id="history"></ol></section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const end=el('end'),draw=el('draw'),list=el('history'),result=el('result');
+const key='fitting-draw-v1';
+let timer,winners=[], pool=[],limit=0;
+function save(){
+ try{localStorage.setItem(key,JSON.stringify({limit,winners}))}
+ catch{el('count').append(' · 현재 창에서만 기록됩니다')}
+}
+function add(n){
+ const item=document.createElement('li'),order=document.createElement('small');
+ order.textContent=winners.length+'차';
+ item.append(order,n+'번');list.append(item);
+}
+function render(){
+ const started=winners.length>0,done=started&&!pool.length;
+ end.disabled=started;
+ draw.disabled=done;
+ draw.textContent=done?'추첨 완료':started?'다음 추첨':'추첨하기';
+ el('status').textContent=done?'마지막 당첨 번호':started?winners.length+'차 당첨 번호':'당첨 번호';
+ el('total').textContent=winners.length+'명 당첨';
+ const n=started?limit:end.valueAsNumber;
+ el('count').textContent=started||end.validity.valid?'전체 '+n+'명　·　남은 인원 '+(n-winners.length)+'명':'마지막 참가 번호를 입력해 주세요';
+ result.textContent=started?winners.at(-1):'–';
+ result.style.fontSize=started&&limit>=1000?'min(11vw, 145px)':'';
+ if(started){const unit=document.createElement('small');unit.textContent='번';result.append(unit)}
+}
+function prepare(skip){
+ pool=Array.from({length:limit},(_,i)=>i+1).filter(n=>!skip.has(n));
+}
+try{
+ const data=JSON.parse(localStorage.getItem(key));
+ if(data?.winners.length){
+ limit=data.limit;end.value=limit;
+ for(const n of data.winners){winners.push(n);add(n)}
+ prepare(new Set(winners));
+ }
+}catch{}
+end.oninput=render;
+el('entry').onsubmit=e=>{
+ e.preventDefault();
+ if(draw.disabled)return;
+ if(!winners.length){limit=end.valueAsNumber;prepare(new Set())}
+ const size=pool.length,rand=new Uint32Array(1);
+ do{crypto.getRandomValues(rand)}while(rand[0]>=4294967296-4294967296%size);
+ const i=rand[0]%size,n=pool[i];
+ pool[i]=pool[size-1];pool.pop();
+ winners.push(n);add(n);render();save();
+ if(!draw.disabled){
+ draw.disabled=true;
+ timer=setTimeout(()=>draw.disabled=false,700);
+ }
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ result.animate([{transform:'scale(.65)',opacity:0},{transform:'scale(1.06)',opacity:1},{transform:'scale(1)'}],{duration:420});
+};
+el('reset').onclick=()=>{
+ if(winners.length&&!confirm('당첨 내역을 모두 지우고 처음부터 시작할까요?'))return;
+ clearTimeout(timer);winners=[];pool=[];limit=0;list.replaceChildren();end.value='';render();save();end.focus();
+};
+render();
+</script>
+</html>
+

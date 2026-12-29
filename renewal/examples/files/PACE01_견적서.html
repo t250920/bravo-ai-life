@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PACE 01 · 단체 주문 견적서</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf1f6;color:#14243b;font:16px/1.55 "Malgun Gothic",sans-serif}
+main{max-width:1100px;margin:6vh auto;padding:20px;display:grid;grid-template-columns:310px 1fr;gap:26px;align-items:start}
+aside,article{background:white;border-radius:18px;box-shadow:0 10px 36px #2036570b;min-width:0}
+aside{padding:26px}
+article{padding:clamp(22px,4vw,54px)}
+h1,h2,p{margin:0}
+h2{font-size:22px}
+label{display:block;margin:20px 0 6px;font-weight:bold;font-size:14px}
+input,button{width:100%;min-width:0;padding:12px;border-radius:9px;font:inherit;border:1px solid #bdc9da;color:inherit;background:white}
+input:focus{outline:2px solid #184ddd}
+small,footer,th,#hint{color:#53647b;font-size:14px}
+button{background:#184ddd;color:white;font-weight:bold;border:0;cursor:pointer}
+button:hover{background:#123cb1}
+button:disabled{background:#71829b;cursor:default}
+#hint{margin:18px 0 10px}
+header,section,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{border-bottom:3px solid #14243b;padding-bottom:20px}
+b{font:italic 900 24px Arial;color:#184ddd;white-space:nowrap}
+h1{font-size:clamp(21px,3vw,32px);letter-spacing:-.06em}
+section{margin:36px 0;flex-wrap:wrap}
+strong{font-size:22px;overflow-wrap:anywhere}
+.dates{font-size:14px;line-height:2;white-space:nowrap}
+time{margin-left:12px;font-weight:bold}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:16px 4px;border-bottom:1px solid #dce3ec}
+th{border-top:1px solid #a1afc2;background:#f6f8fc}
+th:first-child,td:first-child{text-align:left}
+.row{padding:18px 4px}
+.total{border-top:2px solid #184ddd;color:#184ddd;font-weight:bold;font-size:20px}
+output{font-size:clamp(22px,3vw,32px)}
+footer{margin-top:48px;border-top:1px solid #dce3ec;padding-top:16px}
+@media screen and (max-width:850px){main{display:block;margin:0 auto;padding:12px}aside{margin-bottom:16px}}
+@media screen and (max-width:500px){article{padding:16px}table,.row small{font-size:12px}b{font-size:18px}th,td{padding:12px 1px}}
+#words{text-align:right;font-weight:bold;margin-top:-12px}
+.contact{display:flex;gap:10px 28px;flex-wrap:wrap;margin-top:24px;color:#14243b;overflow-wrap:anywhere}
+@page{size:A4;margin:18mm}
+@media print{
+body{background:white}
+main{display:block;margin:0;padding:0}
+aside,body.invalid article{display:none}
+article{padding:0;box-shadow:none;border-radius:0;break-inside:avoid}
+section{margin:16mm 0}
+footer{margin-top:25mm}
+}
+</style>
+<main>
+<aside>
+<h2>주문 정보</h2>
+<label for="group">단체 이름</label>
+<input id="group" maxlength="80" placeholder="예) 달빛 걷기 모임" required>
+<label for="qty">켤레 수</label>
+<input id="qty" type="number" min="1" max="100" required placeholder="1~100" inputmode="numeric">
+<label for="sent">보내는 날짜</label>
+<input id="sent" type="date" min="0001-01-01" max="9999-12-25" required>
+<label for="places">받는 곳 수</label>
+<input id="places" type="number" min="1" value="1" required inputmode="numeric">
+<small>한 곳당 배송비 3,000원</small>
+<label for="manager">담당자 이름</label>
+<input id="manager" maxlength="40" placeholder="예) 김민지">
+<label for="phone">연락처</label>
+<input id="phone" type="tel" maxlength="40" placeholder="예) 010-1234-5678">
+<p id="hint" role="status"></p>
+<button id="printBtn" disabled>견적서 인쇄</button>
+</aside>
+<article>
+<header><b>PACE 01</b><h1>단체 주문 견적서</h1></header>
+<section>
+<strong><span id="recipient"></span> 귀중</strong>
+<div class="dates">발송일 <time id="start"></time><br>유효일 <time id="end"></time>까지</div>
+</section>
+<table>
+<thead><tr><th>품목</th><th>단가</th><th>수량</th><th>금액</th></tr></thead>
+<tbody><tr><td>PACE 01</td><td>132,000원</td><td id="count"></td><td id="amount"></td></tr></tbody>
+</table>
+<div class="row"><span>배송비 <small id="detail"></small></span><span id="shipping"></span></div>
+<div class="row total">합계<output id="total"></output></div>
+<p id="words"></p>
+<footer>이 견적은 발송일을 포함해 7일간 유효합니다.<br>배송비는 받는 곳마다 3,000원씩 계산합니다.
+<div class="contact"><span>담당자　<span id="person"></span></span><span>연락처　<span id="tel"></span></span></div>
+</footer>
+</article>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const show=(id,value)=>el(id).textContent=value
+const won=n=>n.toLocaleString('ko-KR')+'원'
+const koreanDate=d=>d.getUTCFullYear()+'년 '+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일'
+function koreanWon(n){
+ function group(value){
+  return String(value).padStart(4,'0').split('').map((digit,i)=>{
+   if(digit==='0') return ''
+   const number=digit==='1' && i<3?'':'영일이삼사오육칠팔구'[digit]
+   return number+['천','백','십',''][i]
+  }).join('')
+ }
+ const high=Math.floor(n/10000)
+ return [high?group(high)+'만':'',group(n%10000)].filter(Boolean).join(' ')+' 원'
+}
+const today=new Date()
+el('sent').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10)
+function update(){
+ const name=el('group').value.trim()
+ const q=el('qty').valueAsNumber, p=el('places').valueAsNumber
+ const validQ=el('qty').validity.valid
+ el('places').max=validQ?q:100
+ const validP=el('places').validity.valid
+ const date=el('sent').valueAsDate
+ const validD=el('sent').validity.valid && date
+ const error=!name?'단체 이름을 입력해 주세요.':!validQ?'켤레 수는 1~100 사이의 정수로 입력해 주세요.':!validD?'보내는 날짜를 확인해 주세요.':!validP?'받는 곳 수는 1부터 켤레 수까지 입력해 주세요.':''
+ show('recipient',name||'단체명')
+ show('start',validD?koreanDate(date):'—')
+ if(validD) date.setUTCDate(date.getUTCDate()+6)
+ show('end',validD?koreanDate(date):'—')
+ show('count',validQ?q+'켤레':'—')
+ show('amount',validQ?won(q*132000):'—')
+ show('detail',validP?'('+p+'곳 × 3,000원)':'')
+ show('shipping',validP?won(p*3000):'—')
+ const total=q*132000+p*3000
+ show('total',validQ&&validP?won(total):'—')
+ show('words',validQ&&validP?koreanWon(total):'')
+ show('person',el('manager').value.trim()||'—')
+ show('tel',el('phone').value.trim()||'—')
+ show('hint',error||'입력 내용이 견적서에 반영되었습니다.')
+ el('printBtn').disabled=!!error
+ document.body.classList.toggle('invalid',!!error)
+}
+document.addEventListener('input',update)
+window.addEventListener('beforeprint',update)
+el('printBtn').onclick=()=>window.print()
+update()
+</script>
+</html>

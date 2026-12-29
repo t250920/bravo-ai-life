@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PACE 01 러닝화</title>
+<style>
+* {box-sizing:border-box}
+:root {--lime:#c1ff37;--line:1px solid #383838;color-scheme:dark}
+body {margin:0;background:#070707;color:#fafafa;font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;letter-spacing:-.04em}
+img {display:block;width:100%}
+h1,h2,p,dl,dd {margin:0}
+header {position:relative;background:#101010}
+.brand {position:absolute;top:6%;left:5%;display:flex;align-items:center;gap:.48em;font:bold italic 2.45vw Arial;letter-spacing:-.055em}
+.brand::before {content:"";width:.28em;height:.8em;background:var(--lime);box-shadow:.39em 0 var(--lime);transform:skew(-24deg);margin-right:.34em}
+.intro {position:absolute;left:5%;top:26%}
+h1 {font-size:4.55vw;letter-spacing:-.075em;line-height:1.22;font-weight:900}
+h1 span {display:block;color:var(--lime)}
+a {display:inline-flex;align-items:center;gap:1.6em;margin-top:2.5vw;border-radius:3em;background:var(--lime);color:#080808;text-decoration:none;font-size:1.4vw;font-weight:800;padding:.76em 1.35em}
+a:hover {background:white}
+svg {width:1.2em;height:1.2em}
+.photos {display:grid;grid-template-columns:1fr 2.25fr 1fr;gap:1vw;padding:1vw}
+.photos img {height:36vw;object-fit:cover}
+.content {width:min(90%,1200px);margin:6vw auto}
+dl>div {display:grid;grid-template-columns:24% 1fr;border-top:var(--line);padding:clamp(26px,3.5vw,54px) 0;align-items:baseline}
+dt {color:var(--lime);font-size:clamp(20px,2vw,30px);font-weight:bold}
+dd,h2 {font-size:clamp(26px,3.4vw,52px);font-weight:bold;letter-spacing:-.055em;line-height:1.4}
+dd span {display:block;font-size:.66em;margin-top:.5em;color:var(--lime)}
+section {margin-top:6vw}
+h2 {margin-bottom:.75em}
+details {border-top:var(--line);font-size:clamp(21px,2.1vw,32px)}
+summary {cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:bold;padding:1em 0}
+summary::-webkit-details-marker {display:none}
+summary::after {content:"+";color:var(--lime);font:1.4em/1 Arial}
+details[open] summary::after {content:"−"}
+details p {font-size:.9em;line-height:1.65;padding-bottom:1.4em;color:#ddd}
+footer {padding:3em 5%;border-top:var(--line);text-align:center;color:#bbb;font-size:clamp(16px,1.4vw,22px);line-height:1.6}
+@media(max-width:700px){
+ header {padding-top:62vw;background:linear-gradient(#171719,#0c0c0c)}
+ header img {height:71vw;object-fit:cover;object-position:right;mask-image:linear-gradient(transparent,#000 12%)}
+ .brand {font-size:6vw;top:5%}
+ .intro {top:16%;z-index:1}
+ h1 {font-size:9.3vw}
+ a {font-size:4vw;margin-top:5vw}
+ .photos {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:3vw;gap:3vw;padding:3vw;scrollbar-color:var(--lime) #222}
+ .photos img {flex:0 0 auto;width:auto;height:min(100vw,60vh);max-width:86vw;scroll-snap-align:start;scroll-snap-stop:always}
+ .photos img:nth-child(2) {align-self:center;width:86vw;height:auto;max-height:60vh;object-fit:contain}
+ dl>div {grid-template-columns:1fr;gap:12px}
+ section {margin-top:14vw}
+}
+.media-fit {display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center;gap:6%;margin-bottom:6vw}
+video {display:block;width:100%;aspect-ratio:9/16;background:black}
+.finder {margin:0;font-size:clamp(18px,1.6vw,24px)}
+.finder h2 {margin-bottom:.35em}
+.finder ol {padding-left:1.6em;line-height:1.85;color:#ddd}
+.finder li::marker,output strong {color:var(--lime)}
+.finder form div,.finder fieldset label {display:flex;gap:10px;align-items:center}
+.length,.finder fieldset label {border:2px solid #444;border-radius:12px;padding:14px;margin-top:8px}
+.length:focus-within,.finder label:has(:checked) {border-color:var(--lime);color:var(--lime)}
+#mm {min-width:0;width:100%;font:inherit;font-size:1.3em;background:none;color:white;border:0;outline:none}
+.finder fieldset {margin:22px 0;padding:0;border:0;min-width:0}
+.finder fieldset label {flex:1;justify-content:center;cursor:pointer}
+.finder input[type=radio] {accent-color:var(--lime);width:20px;height:20px;margin:0}
+.finder button {width:100%;padding:16px;border:0;border-radius:3em;font:inherit;font-weight:bold;background:var(--lime);color:black;cursor:pointer}
+.finder button:hover {background:white}
+output {display:grid;align-content:center;text-align:center;gap:6px;min-height:165px;background:#171717;border-radius:14px;padding:16px}
+output strong {font-size:2.4em}
+output span,.finder p {color:#ccc;font-size:.9em}
+.finder p {text-align:center;margin-top:14px}
+@media(max-width:700px){
+ .media-fit {display:block}
+ .finder {margin:12vw 0}
+ output {margin-top:20px}
+ video {max-width:47.8125vh;margin:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="pace01-page-1.jpg" alt="PACE 01 러닝화, 검정 니트, 아이보리 바닥, 연두색 포인트, 사선 두 개 무늬">
+  <div class="brand">PACE 01</div>
+  <div class="intro">
+    <h1>퇴근 후 30분, <span>다시 나의 페이스.</span></h1>
+    <a href="#reservation">1월 11일 사전예약 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M4 4L20 20M5 20H20V5"/></svg></a>
+  </div>
+</header>
+<main>
+  <div class="photos">
+    <img src="pace01-page-2.jpg" alt="PACE 01을 신고 달리는 모습">
+    <img src="pace01-page-3.jpg" alt="가까이에서 본 PACE 01">
+    <img src="pace01-page-4.jpg" alt="PACE 01 한 켤레">
+  </div>
+  <div class="content">
+    <div class="media-fit">
+      <video controls preload="metadata" playsinline src="pace01-page.mp4" aria-label="PACE 01 광고영상"></video>
+    <section class="finder">
+      <div class="fit-grid">
+        <div>
+          <h2>내 사이즈 찾기</h2>
+<ol aria-label="발 재는 방법">
+<li>저녁에 재기</li>
+<li>양말 신고 재기</li>
+<li>벽에 뒤꿈치 대고 재기</li>
+</ol>
+        </div>
+        <div>
+<form>
+<label for="mm">발 길이</label>
+<div class="length"><input type="text" inputmode="decimal" id="mm" placeholder="예) 243" aria-label="발 길이 (mm)" required>mm</div>
+<fieldset><legend>발볼이 넓으신가요?</legend>
+<div><label><input type="radio" name="width" value="0" checked>보통</label>
+<label><input type="radio" name="width" value="5">넓음</label></div></fieldset>
+<button>사이즈 찾기</button>
+</form>
+<output aria-live="polite">권장 사이즈가 여기에 표시돼요</output>
+          <p>권장일 뿐이며 신어 보고 정해 주세요</p>
+        </div>
+      </div>
+    </section>
+    </div>
+    <dl>
+      <div><dt>가격</dt><dd>132,000원</dd></div>
+      <div><dt>사이즈</dt><dd>230mm부터 290mm까지 5mm 단위</dd></div>
+      <div id="reservation"><dt>사전예약</dt><dd>2027년 1월 11일 월요일 오전 10시에 열림<span>사전예약 혜택 · 무료 배송</span></dd></div>
+    </dl>
+    <section>
+      <h2>자주 묻는 질문</h2>
+      <details open><summary>사이즈 교환</summary><p>받은 날부터 7일 이내. 첫 1회는 배송비를 회사가 부담</p></details>
+      <details open><summary>반품</summary><p>받은 날부터 7일 이내. 단순 변심은 왕복 배송비 6,000원</p></details>
+      <details open><summary>사이즈 고르기</summary><p>발 길이가 두 사이즈 사이이면 큰 쪽</p></details>
+    </section>
+  </div>
+</main>
+<footer>수업용 가상 브랜드입니다. 실제로 판매하지 않습니다.</footer>
+<script>
+const form=document.querySelector('form'), result=document.querySelector('output'), initial=result.textContent;
+form.oninput=()=>result.textContent=initial;
+form.onsubmit=event=>{
+ event.preventDefault();
+ const raw=document.querySelector('#mm').value.trim();
+ if(!/^\d+(?:\.\d+)?$/.test(raw)||Number(raw)<=0){
+  result.textContent='발 길이를 0보다 큰 숫자로 입력해 주세요';
+  return;
+ }
+ const length=Number(raw), base=Math.ceil(length/5)*5;
+ const extra=Number(form.elements.width.value), size=base+extra;
+ let reason;
+ if(size<230||size>290){
+  result.textContent='준비된 사이즈가 없습니다';
+  reason=size<230?'권장 사이즈가 230mm보다 작아요.':
+   extra && base===290?'넓은 발볼에는 295mm가 필요해요.':'권장 사이즈가 290mm를 넘어요.';
+ }else{
+  result.innerHTML='<small>권장 사이즈</small><strong>'+size+' mm</strong>';
+  reason=extra ? (base===length?'넓은 발볼에 맞춰 5mm 키웠어요.':base+'mm로 올리고 발볼에 5mm 더했어요.')
+   :base===length?'발 길이와 딱 맞는 사이즈예요.':'발 길이를 5mm 단위로 올렸어요.';
+ }
+ const note=document.createElement('span');
+ note.textContent=reason;
+ result.append(note);
+};
+</script>
+</body>
+</html>
