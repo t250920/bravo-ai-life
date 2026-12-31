@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PACE 01 시착회 접수</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#142e31;font:16px "Malgun Gothic",sans-serif}main{max-width:1080px;margin:auto;padding:36px 24px}header,.row,.person{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:28px;letter-spacing:-1px}i{font:italic 950 30px Arial;color:#00765f;margin-right:10px}p,small{color:#526968;font-size:14px}
+.stats,.layout{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:22px}.stats{grid-template-columns:1fr 1fr;gap:0;background:#103638;color:white;border-radius:20px;padding:24px 0}.stats div{padding:0 9%;display:flex;align-items:center;justify-content:space-between;font-weight:bold;font-size:18px}.stats div+div{border-left:1px solid #527171}b{font:700 48px Arial;color:#a6f9ae}section{background:white;border:1px solid #dfe6e4;border-radius:20px;padding:26px}h2{font-size:21px}label,.row{display:flex;font-weight:bold;margin:22px 0 10px}input,button{font:inherit;border-radius:10px;border:1px solid #cddad7;padding:13px;color:inherit;background:white}input{width:100%}button{cursor:pointer;font-weight:bold}button:hover:enabled{border-color:#008567;background:#edf9f4}#sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#sizes button{padding:11px 2px;font:700 21px Arial}span{display:block;font:normal 13px "Malgun Gothic";margin-top:4px}#sizes [aria-pressed=true]{background:#d8f9e7;border:2px solid #008567;color:#00624f;padding:10px 1px}button:disabled{background:#eff1f1;color:#677372;cursor:default}#lend{margin-top:18px;background:#00765f;color:white;width:100%;border:0;font-size:18px;padding:16px}#lend:hover{background:#005f4c}#msg{margin-top:10px;min-height:21px;color:#00624f}.person{border-bottom:1px solid #e6ecea;padding:15px 0;overflow-wrap:anywhere}.person button{color:#00624f;background:#ecf7f3}.empty{text-align:center;padding:50px 0}details{margin-top:24px}summary{cursor:pointer;font-weight:bold}footer{font-size:13px;color:#526968;margin-top:16px}#error{color:#a12813;font-weight:bold}
+@media(max-width:800px){.layout{grid-template-columns:1fr}main{padding:20px 12px}section{padding:17px}.stats div{display:block;font-size:15px}b{font-size:38px}#sizes{grid-template-columns:repeat(3,1fr)}}
+#results{margin-top:20px}#results .row{margin:0 0 12px}
+#export{background:#00765f;color:white}#reset{color:#993820;margin-left:8px}
+.bar{display:grid;grid-template-columns:72px 1fr 52px;align-items:center;margin-top:14px;font-weight:bold}
+.track,.fill{border-radius:8px;height:14px;background:#edf3f1}
+.fill{background:#008567}.bar strong{text-align:right}
+</style>
+<main>
+<header><h1><i>PACE 01</i>시착회 접수</h1><p>2027. 1. 9. (토) 오후 2시 · 마을 공원 정자 앞</p></header>
+<div class="stats"><div>지금 신는 손님<strong><b id="active"></b> 명</strong></div><div>다녀간 손님<strong><b id="done"></b> 명</strong></div></div>
+<p id="error" role="alert"></p>
+<div class="layout">
+<section><h2>신발 빌려주기</h2>
+<label for="guest">손님 이름</label><input id="guest" list="names" placeholder="이름 입력 또는 선택" autocomplete="off" maxlength="40"><datalist id="names"></datalist>
+<div class="row">사이즈 (mm)<small id="stock"></small></div>
+<div id="sizes"></div>
+<button id="lend">빌려주기</button><p id="msg" role="status"></p>
+</section>
+<section><h2>지금 신는 손님</h2><div id="people"></div>
+<details><summary>반납 기록</summary><div id="historyList"></div></details></section>
+</div>
+<section id="results">
+<div class="row"><h2>사이즈별 시착 횟수</h2>
+<div><button id="export">결과 저장</button><button id="reset">처음부터 다시</button></div></div>
+<p>현재 시착 중인 대여도 포함합니다. 결과는 엑셀용 CSV 파일로 저장됩니다.</p>
+<div id="chart"></div>
+</section>
+<footer>이 브라우저에 자동 저장됩니다. 한 창에서 사용해 주세요. 동명이인은 이름 뒤에 번호를 붙여 주세요.<br>다녀간 손님은 반납을 마치고 현재 신는 신발이 없는 분을 이름별로 한 번씩 셉니다.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), key='pace01.jan09.2027.v1'
+const capacity={230:1,235:1,240:2,245:2,250:2,255:1,260:2,265:1,270:2,275:1,280:1}
+let records=[], selected=null
+const current=()=>records.filter(r=>!r.end)
+const left=s=>capacity[s]-current().filter(r=>r.size===s).length
+function element(tag,text){
+ const e=document.createElement(tag);e.textContent=text;return e
+}
+function load(){
+ try{
+ const data=JSON.parse(localStorage.getItem(key)||'[]')
+ if(!Array.isArray(data)||data.some(r=>!r.name||!Object.hasOwn(capacity,r.size)))throw Error()
+ records=data
+ $('error').textContent=''
+ return true
+ }catch{
+ $('error').textContent='기록을 읽을 수 없습니다. 브라우저의 저장 설정을 확인해 주세요.'
+ return false
+ }
+}
+function save(data){
+ try{localStorage.setItem(key,JSON.stringify(data));records=data;return true}
+ catch{$('error').textContent='저장하지 못해 처리를 취소했습니다. 브라우저 저장 공간을 확인해 주세요.';return false}
+}
+function render(){
+ renderChart()
+ const now=current(), names=[...new Set(records.map(r=>r.name))]
+ $('active').textContent=now.length
+ $('done').textContent=names.filter(n=>!now.some(r=>r.name===n)).length
+ $('names').replaceChildren(...names.map(n=>new Option(n,n)))
+ if(!left(selected))selected=null
+ let total=0
+ $('sizes').replaceChildren()
+ for(const s of Object.keys(capacity)){
+ const count=left(s),button=element('button',s)
+ total+=count
+ button.disabled=count<=0
+ button.setAttribute('aria-pressed',s===selected)
+ button.append(element('span',count>0?count+'켤레 남음':'모두 신는 중'))
+ button.onclick=()=>{selected=s;$('msg').textContent='';render();$('sizes').querySelector('[aria-pressed=true]').focus()}
+ $('sizes').append(button)
+ }
+ $('stock').textContent='총 16켤레 중 '+total+'켤레 남음'
+ $('people').replaceChildren()
+ $('historyList').replaceChildren()
+ if(!now.length)$('people').append(Object.assign(element('p','지금 신는 손님이 없습니다.'),{className:'empty'}))
+ if(!records.some(r=>r.end))$('historyList').append(element('p','아직 반납 기록이 없습니다.'))
+ for(const r of [...records].reverse()){
+ const row=element('div',''),info=element('strong',r.name)
+ row.className='person'
+ info.append(element('span',r.size+' mm · '+time(r.start)+(r.end?' → '+time(r.end):' 대여')))
+ row.append(info)
+ if(!r.end){
+ const button=element('button','돌려받기')
+ button.onclick=()=>receive(r)
+ row.append(button)
+ }
+ $(r.end?'historyList':'people').append(row)
+ }
+}
+const time=t=>new Date(t).toTimeString().slice(0,5)
+function report(text){$('msg').textContent=text;render()}
+$('lend').onclick=()=>{
+ const name=$('guest').value.trim().normalize(),size=selected
+ if(!load())return
+ if(!name)return report('손님 이름을 입력해 주세요.')
+ if(current().some(r=>r.name===name))return report(name+' 님은 이미 신발을 신고 있습니다.')
+ if(!size)return report('사이즈를 선택해 주세요.')
+ if(left(size)<=0)return report(size+' mm는 모두 신는 중입니다.')
+ if(!save([...records,{name,size,start:Date.now()}]))return
+ selected=null;$('guest').value=''
+ report(name+' 님에게 '+size+' mm를 빌려드렸습니다.')
+ $('guest').focus()
+}
+function receive(r){
+ if(!load())return
+ const item=current().find(x=>x.start===r.start&&x.name===r.name&&x.size===r.size)
+ if(!item)return report('이미 반납된 기록입니다.')
+ if(save(records.map(x=>x===item?{...x,end:Date.now()}:x)))report(r.name+' 님의 '+r.size+' mm를 돌려받았습니다.')
+}
+function renderChart(){
+ const counts=Object.keys(capacity).map(size=>[size,records.filter(r=>String(r.size)===size).length])
+ counts.sort((a,b)=>b[1]-a[1]||a[0]-b[0])
+ const chart=$('chart')
+ chart.replaceChildren()
+ if(!records.length){chart.append(element('p','아직 시착 기록이 없습니다.'));return}
+ for(const [size,count] of counts){
+  const row=element('div',''), track=element('div',''), fill=element('div','')
+  row.className='bar'
+  track.className='track'
+  fill.className='fill'
+  fill.style.width=count/counts[0][1]*100+'%'
+  track.append(fill)
+  row.append(element('strong',size+' mm'),track,element('strong',count+'회'))
+  chart.append(row)
+ }
+}
+function timestamp(value){
+ const d=new Date(value)
+ const pad=n=>String(n).padStart(2,'0')
+ return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')+' '+d.toTimeString().slice(0,8)
+}
+$('export').onclick=()=>{
+ if(!load())return
+ const rows=[['손님 이름','사이즈','빌려준 시각','돌려받은 시각']]
+ for(const r of records){
+  const name=/^\s*[=+@-]/.test(r.name)?"'"+r.name:r.name
+  rows.push([name,r.size,timestamp(r.start),r.end?timestamp(r.end):''])
+ }
+ const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
+ const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}))
+ const link=document.createElement('a')
+ link.href=url
+ link.download='시착회_결과.csv'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+$('reset').onclick=()=>{
+ if(!load())return
+ if(!confirm('대여·반납 기록 '+records.length+'건을 모두 지우고 처음부터 다시 시작할까요?\n현재 시착 중인 '+current().length+'건도 삭제됩니다. 복구할 수 없으니 필요한 결과는 먼저 저장해 주세요.'))return
+ if(!save([]))return
+ selected=null
+ $('guest').value=''
+ report('모든 기록을 지우고 재고를 복원했습니다.')
+}
+window.addEventListener('storage',()=>{if(load())render()})
+if(load())render()
+</script>
+</html>

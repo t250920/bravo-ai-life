@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PACE 01 달리기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101f28;color:#fff;font:700 clamp(17px,2vw,24px) "Malgun Gothic",sans-serif;display:grid;min-height:100svh;place-items:center;touch-action:manipulation;user-select:none}
+main{width:min(1140px,95vw);padding:18px 0}header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:18px}strong{font:italic 1000 clamp(26px,5vw,62px) Arial;letter-spacing:-.065em}i,section div:last-child{color:#c0ff53}section{gap:4vw;text-align:right;font-size:clamp(16px,1.8vw,21px)}b{display:block;font:900 clamp(32px,5vw,64px)/1.05 Arial;font-variant-numeric:tabular-nums}article{position:relative;border-radius:22px;overflow:hidden;cursor:pointer}canvas{display:block;width:100%;height:min(55svh,520px);min-height:260px}aside{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;background:#0a202bc7;font-size:clamp(30px,6vw,72px);gap:12px}aside[hidden]{display:none}small{font-size:24px;color:#c0ff53}footer{margin-top:18px;flex-wrap:wrap}button{border:none;border-radius:50px;background:#baff47;color:#10202a;font:inherit;padding:13px 28px;cursor:pointer}button:active{transform:scale(.96)}span{color:#d0dee2}
+@media(max-width:700px){footer{justify-content:center;text-align:center}button{width:100%}canvas{height:49svh}header{gap:5px}}
+#sound{background:#233c49;color:white;border:2px solid #69848e;font-size:18px;padding:10px 16px}
+#again{font-size:clamp(24px,4vw,42px);width:auto;padding:12px 34px}
+aside{background:#071622df}small{font-size:clamp(17px,3vw,24px)}
+@media(max-width:700px){footer button{width:auto}footer span{width:100%}}
+</style>
+<main>
+<header><strong>PACE <i>01</i></strong><section><div>점수<b id="score">0</b></div><div>최고 점수<b id="best">0</b></div></section></header>
+<article><canvas aria-label="강변에서 상자와 물웅덩이를 뛰어넘는 러너"></canvas><aside hidden>오늘 한 걸음 더!<small></small><button id="again">다시 달리기</button></aside></article>
+<footer><span>스페이스바 또는 화면을 눌러 점프</span><button id="sound">소리 끄기</button><button id="play">달리기 시작</button></footer>
+</main>
+<script>
+'use strict';
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),button=document.querySelector('#play'),panel=document.querySelector('aside'),scoreEl=document.querySelector('#score'),bestEl=document.querySelector('#best'),key='pace01.high.v1';
+const sound=document.querySelector('#sound'),again=document.querySelector('#again');
+let muted=false,audio,mix;
+function enableAudio(){
+ if(muted)return;
+ try{
+ if(!audio){
+ audio=new (window.AudioContext||window.webkitAudioContext)();
+ mix=audio.createGain();mix.connect(audio.destination);
+ }
+ if(audio.state==='suspended')audio.resume().catch(()=>{});
+ }catch{}
+}
+function effect(shoe=false){
+ if(muted||!mix)return;
+ const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime,end=t+(shoe?.17:.12);
+ osc.frequency.setValueAtTime(shoe?880:260,t);
+ osc.frequency.exponentialRampToValueAtTime(shoe?1660:610,end);
+ gain.gain.setValueAtTime(0,t);
+ gain.gain.linearRampToValueAtTime(.12,t+.009);
+ gain.gain.exponentialRampToValueAtTime(.0001,end);
+ osc.connect(gain);gain.connect(mix);osc.start(t);osc.stop(end);
+}
+sound.addEventListener('click',()=>{
+ muted=!muted;sound.textContent=muted?'소리 켜기':'소리 끄기';
+ enableAudio();if(mix)mix.gain.value=muted?0:1;
+ sound.blur();
+});
+again.addEventListener('click',action);
+let best=0,jumps=0,bonus=0,shoes=[],picked=0;
+try{best=Number(localStorage.getItem(key))||0}catch{}
+bestEl.textContent=best;
+let W,H,G,X,state='ready',distance=0,time=0,height=0,velocity=0,objects=[],next=0,points=0,last=0;
+function resize(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio||1,2);
+ canvas.width=w*r;canvas.height=h*r;
+ const scale=Math.min(h/490,w/590);
+ W=w/scale;H=h/scale;G=H-96;X=Math.min(175,W*.19);
+ c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+}
+resize();window.addEventListener('resize',resize);
+function action(){
+ enableAudio();
+ if(state!=='run'){
+ state='run';time=distance=height=velocity=points=jumps=bonus=picked=0;
+ objects=[];next=660;shoes=[330];
+ panel.hidden=true;button.hidden=false;button.textContent='점프';scoreEl.textContent=0;
+ }
+ if(jumps<2){velocity=jumps===0?795:Math.min(795,Math.sqrt(4200*(224-height)));jumps++;effect()}
+}
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target!==sound){e.preventDefault();if(!e.repeat)action()}});
+window.addEventListener('pointerdown',e=>{if(e.button===0&&e.target!==sound&&e.target!==again)action()});
+button.addEventListener('click',e=>{if(!e.detail)action()});
+function tick(dt){
+ if(state!=='run')return;
+ time+=dt;
+ const speed=time<=10?250:Math.min(610,250+(time-10)*35,320+time*5),dx=speed*dt;
+ distance+=dx;next-=dx;
+ velocity-=2100*dt;height=Math.max(0,height+velocity*dt);
+ if(!height)velocity=jumps=0;
+ for(let i=shoes.length-1;i>=0;i--){
+ const x=shoes[i]-distance;
+ if(Math.abs(x)<42&&height>=65&&height<=192){
+ bonus+=10;picked=time;shoes.splice(i,1);effect(true);
+ }else if(x<-X-40)shoes.splice(i,1);
+ }
+ while(next<W-X+80){
+ const water=distance+next>700&&Math.random()<.5;
+ objects.push({x:next,w:water?94:58,h:water?7:58,water});
+ const gap=distance+next<2500?1100:Math.max(510,speed*1.4)+Math.random()*190;
+ shoes.push(distance+next+gap/2);
+ next+=gap;
+ }
+ points=Math.floor(time*10)+bonus;scoreEl.textContent=points;
+ if(points>best){best=points;bestEl.textContent=best;try{localStorage.setItem(key,String(best))}catch{}}
+ for(const o of objects){
+ o.x-=dx;
+ if(o.x<22&&o.x+o.w>-22&&height<o.h){
+ state='end';panel.hidden=false;panel.querySelector('small').textContent=points+'점 · '+(o.water?'물웅덩이':'상자')+'에 닿았어요';button.hidden=true;break;
+ }}
+ objects=objects.filter(o=>o.x+o.w>-X);
+}
+function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function oval(x,y,a,b,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fill()}
+function line(color,width,...p){c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}
+function repeat(step,rate,draw){for(let x=-(distance*rate%step);x<W+step;x+=step)draw(x)}
+const ink='#102331',lime='#baff38',skin='#c96a42';
+function scene(){
+ const night=Math.floor(points/100)%2===1;
+ const sky=c.createLinearGradient(0,0,0,G-100);sky.addColorStop(0,'#80cdda');sky.addColorStop(.64,'#ffe0ac');sky.addColorStop(1,'#ff9971');rect(0,0,W,H,sky);
+ if(!night)oval(W*.73,G-231,69,69,'#fff6c7');
+ else{
+ const dark=c.createLinearGradient(0,0,0,G-100);
+ dark.addColorStop(0,'#091534');dark.addColorStop(1,'#67578e');rect(0,0,W,G-100,dark);
+ for(let i=1;i<74;i++)oval((i*173.27)%W,(i*61.73)%(G-230),i%3?.95:1.7,i%3?.95:1.7,'#fffce5');
+ oval(W*.73,G-250,56,56,'#cbcfff29');oval(W*.73,G-250,43,43,'#fffde1');
+ }
+ if(night){c.save();c.globalAlpha=.14}
+ repeat(680,.04,x=>{for(const [u,v,a] of [[75,294,63],[115,304,24],[426,255,80]])oval(x+u,G-v,a,6,'#fff9dfaa')});
+ if(night)c.restore();
+ for(let j=0;j<2;j++){
+ c.beginPath();c.moveTo(0,G);
+ for(let x=0;x<W+8;x+=7){let t=x+distance*(.055+j*.04);c.lineTo(x,G-185+j*35+24*Math.sin(t/97)+13*Math.cos(t/37)+5*Math.sin(t/14))}
+ c.lineTo(W,G);c.fillStyle=night?(j?'#303959':'#474672'):(j?'#68909a':'#a1a7ad');c.fill()}
+ repeat(468,.16,x=>{for(let i=0;i<12;i++){
+ let h=[38,65,42,85,108,60,32,46,78,50,26,36][i],u=x+i*39;
+ rect(u,G-104-h,40,h+5,night?'#16233f':'#416778');rect(u,G-104-h,7,h,night?'#283558':'#537c86');
+ if(i===4)line('#416778',3,u+20,G-210,u+20,G-240);
+ for(let k=12;k<h;k+=18)rect(u+13,G-104-h+k,17,4,k%4?'#ffc891':'#82a3a7')
+ }});
+ rect(0,G-100,W,100,night?'#243d68':'#68b4ba');
+ repeat(243,.28,x=>{for(let i=0;i<6;i++)rect(x+i*41,G-93+i*14,36+i*4,3,'#b7e1d9')});
+ for(let i=0;i<7;i++)rect(W*.73-47+Math.sin(i*4)*24,G-96+i*11,91,5,'#ffe7a6');
+ if(night)rect(0,G-100,W,100,'#13234b77');
+ repeat(135,.65,x=>rect(x,G-66,7,66,'#284656'));
+ for(let y of [66,38,13])rect(0,G-y,W,y===66?8:4,'#284656');
+ rect(0,G,W,96,'#354453');rect(0,G,W,6,'#ffdfb2');rect(0,G+68,W,28,'#233441');
+ repeat(156,1,x=>rect(x,G+42,87,5,'#82909a'));
+}
+function obstacle(o){
+ let x=X+o.x,y=G-o.h;
+ if(o.water){
+ oval(x+47,G,50,10,ink);oval(x+47,G,47,8,'#13c4ff');oval(x+38,G-2,22,2,'#edffff');oval(x+76,G+2,9,2,'#edffff');
+ }else{
+ rect(x-3,y-3,64,64,ink);rect(x,y,58,58,'#ffb14b');rect(x+6,y+6,46,46,'#b55024');
+ line('#ffd080',7,x+7,y+7,x+51,y+51);line('#ffd080',7,x+7,y+51,x+51,y+7)
+ }}
+function drawShoes(){
+ for(const pos of shoes){
+ const x=X+pos-distance,y=G-130;
+ c.save();c.translate(x,y);c.rotate(-.2);
+ oval(0,0,34,34,'#fffbe1bb');
+ line(ink,21,-16,-5,-5,-3,4,3,18,6);
+ line(lime,15,-16,-5,-5,-3,4,3,18,6);
+ line(ink,9,-23,8,17,12,25,10);
+ line('#fff',4,-23,8,17,12,25,10);
+ line(ink,3,-3,-8,-8,-2);line(ink,3,3,-4,-2,2);
+ c.restore();
+ }
+ if(picked&&time-picked<.75){
+ c.save();c.font='900 30px sans-serif';c.lineWidth=5;c.strokeStyle=ink;c.fillStyle=lime;
+ const y=G-196-60*(time-picked);
+ c.strokeText('+10점',X+36,y);c.fillText('+10점',X+36,y);c.restore();
+ }
+}
+function runner(){
+ const jump=height>0,s=jump?.85:state==='ready'?.63:Math.sin(distance/32);
+ oval(X,G+4,44-height*.1,6,'#10162170');
+ c.save();c.translate(X,G-height-3);
+ function leg(d){
+ const k=8+d*26,l=-39-d*12,f=d*39-9,y=-6-Math.max(0,-d)*27-(jump?9:0);
+ line(d===s?skin:'#92462f',14,0,-69,k,l,f,y);
+ line(ink,22,0,-69,k*.69,-69+(l+69)*.69);
+ line('#fff9e6',13,f,y,f+(k-f)*.28,y+(l-y)*.28);
+ c.save();c.translate(f,y);c.rotate(Math.max(0,-d)*.57);
+ line('#080d13',15,-4,-2,3,-1,19,4);line(lime,4,-5,1,5,-3,13,1);line('#eff6dd',3,-9,6,17,10,24,8);c.restore()
+ }
+ leg(-s);
+ line('#99442e',12,12,-108,16+s*30,-88,24+s*38,-102);
+ leg(s);
+ line(ink,33,0,-74,12,-107);line(lime,32,3,-82,13,-108);
+ line(ink,4,14,-100,21,-98);
+ line(skin,14,15,-115,19,-130);oval(21,-138,15,19,skin);oval(35,-136,4,4,skin);
+ oval(17,-147,17,12,ink);oval(7,-138,6,10,ink);line(ink,5,15,-145,42,-144);line(ink,5,23,-138,36,-138);line(lime,2,30,-139,35,-139);
+ line(skin,13,8,-109,3-s*32,-88,14-s*42,-102);
+ oval(14-s*42,-103,8,7,skin);c.restore()
+}
+function frame(now){
+ let dt=Math.min(.08,(now-last)/1000);last=now;
+ while(dt>0){let step=Math.min(dt,1/120);tick(step);dt-=step}
+ scene();objects.forEach(obstacle);drawShoes();runner();requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script>
+</html>
