@@ -126,6 +126,8 @@ button:disabled{opacity:.35;cursor:default}
 .copy svg{width:22px;height:22px}
 .copy.done{background:var(--result);border-color:var(--result);color:#fff}
 .prompt pre{font:inherit;font-size:19.5px;line-height:1.8;max-width:1000px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;margin:0;color:var(--ink);tab-size:2}
+/* a very long request: the box scrolls, the copy button copies all of it (2026-12-31) */
+.prompt.fold pre{max-width:none;max-height:max(190px,calc(100dvh - 584px));overflow-y:auto;overscroll-behavior:contain;padding-right:14px}
 .reflow-note{font-size:13.5px;color:var(--mute);padding-left:4px;margin-top:-6px}
 .checkbox{border-radius:14px;padding:18px 26px 20px;background:var(--check-soft);border:1px solid var(--check-line)}
 .checkbox h2{font-size:16px;font-weight:800;color:var(--check);margin-bottom:8px}
